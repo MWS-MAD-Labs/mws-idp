@@ -1,0 +1,118 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/layout/Layout";
+import { AuthGate, RequirePermission } from "./components/auth/AuthGate";
+import { AuthProvider } from "./contexts/AuthContext";
+import Dashboard from "./pages/Dashboard";
+import IdpTable from "./pages/IdpTable";
+import IdpForm from "./pages/IdpForm";
+import LogSystem from "./pages/Admin/LogSystem";
+import User from "./pages/Admin/User";
+import UserActivities from "./pages/Admin/UserActivities";
+import { Toaster } from "react-hot-toast";
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 4_000,
+            style: {
+              border: "1px solid #e7e5e4",
+              borderRadius: "12px",
+              color: "#1c1917",
+              background: "#ffffff",
+              boxShadow: "0 12px 32px rgba(46, 7, 21, 0.12)",
+            },
+            success: {
+              iconTheme: { primary: "#751735", secondary: "#ffffff" },
+            },
+            error: {
+              iconTheme: { primary: "#b91c1c", secondary: "#ffffff" },
+            },
+          }}
+        />
+        <AuthGate>
+          <Layout>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <RequirePermission permission="dashboard.read">
+                    <Dashboard />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/idp"
+                element={
+                  <RequirePermission permission="idp.read">
+                    <IdpTable />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/idp/input"
+                element={
+                  <RequirePermission permission="idp.create">
+                    <IdpForm />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/idp/input/:id"
+                element={
+                  <RequirePermission permission="idp.read">
+                    <IdpForm />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/idp/input/:id/edit"
+                element={
+                  <RequirePermission permission="idp.update">
+                    <IdpForm />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/staff"
+                element={
+                  <RequirePermission permission="staff.read">
+                    <User />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/staff/activities"
+                element={
+                  <RequirePermission permission="staff.read">
+                    <UserActivities />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/staff/activities/:id"
+                element={
+                  <RequirePermission permission="staff.read">
+                    <UserActivities />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/logs"
+                element={
+                  <RequirePermission permission="audit.read">
+                    <LogSystem />
+                  </RequirePermission>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Layout>
+        </AuthGate>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

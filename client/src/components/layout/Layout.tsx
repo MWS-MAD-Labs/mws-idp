@@ -1,0 +1,40 @@
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import Header from "./Header";
+import Sidebar from "./Sidebar";
+import { useAuth } from "../../contexts/auth";
+import { hasPermission } from "../../lib/access-control";
+
+type LayoutProps = {
+  children: ReactNode;
+};
+
+export default function Layout({ children }: LayoutProps) {
+  const { pathname } = useLocation();
+  const auth = useAuth();
+  const mainRef = useRef<HTMLElement>(null);
+  const hasSidebar =
+    auth.status === "authenticated" &&
+    (hasPermission(auth.session.permissions, "staff.read") ||
+      hasPermission(auth.session.permissions, "audit.read"));
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0 });
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  return (
+    <div className="flex h-full w-full flex-col overflow-hidden bg-white">
+      <Header />
+      <div className="flex min-h-0 flex-1">
+        {hasSidebar ? <Sidebar /> : null}
+        <main
+          ref={mainRef}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-stone-50/60"
+        >
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

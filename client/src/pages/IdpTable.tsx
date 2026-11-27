@@ -1,0 +1,192 @@
+import {
+  Eye,
+  FilePlus2,
+  FileText,
+  LoaderCircle,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import { Link } from "react-router-dom";
+import { useAuth } from "../contexts/auth";
+import { apiRequest } from "../lib/api";
+import { categoryLabel, type IdpEntry } from "../lib/idp";
+
+type IdpListResponse = {
+  data: IdpEntry[];
+  paging: { total: number };
+};
+
+const columns = [
+  "Tanggal",
+  "Nama",
+  "Area pengembangan",
+  "Aktivitas",
+  "Durasi",
+  "Dokumentasi",
+  "Aksi",
+];
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+export default function IdpTable() {
+  const { session } = useAuth();
+  const [entries, setEntries] = useState<IdpEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void apiRequest<IdpListResponse>("/api/idp?pageSize=100", {
+      signal: controller.signal,
+    })
+      .then((result) => setEntries(result.data))
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        toast.error(
+          error instanceof Error ? error.message : "Data IDP gagal dimuat.",
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  async function deleteEntry(entry: IdpEntry) {
+    if (!window.confirm(`Hapus aktivitas “${entry.activity}”?`)) return;
+    setDeletingId(entry.id);
+    const toastId = toast.loading("Menghapus aktivitas...");
+    try {
+      await apiRequest<void>(`/api/idp/${entry.id}`, { method: "DELETE" });
+      setEntries((current) => current.filter((item) => item.id !== entry.id));
+      toast.success("Aktivitas berhasil dihapus.", { id: toastId });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Aktivitas gagal dihapus.",
+        {
+          id: toastId,
+        },
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <div className="w-full overflow-x-auto p-4 sm:p-6 lg:p-8">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pb-4">
+        <Link
+          to="/idp/input"
+          className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        >
+          <FilePlus2 aria-hidden="true" className="size-4 shrink-0" />
+          Add IDP
+        </Link>
+      </div>
+      <table className="w-full min-w-[980px] border-separate border-spacing-0 rounded-2xl border border-stone-200 bg-white">
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th
+                key={column}
+                className="border-b border-brand-100 bg-brand-50 px-5 py-4 text-left text-xs font-semibold uppercase tracking-[0.06em] text-brand-900 first:rounded-tl-2xl last:rounded-tr-2xl"
+              >
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {loading ? (
+            <tr>
+              <td
+                colSpan={7}
+                className="px-5 py-24 text-center text-sm text-stone-600"
+              >
+                <LoaderCircle className="mx-auto mb-3 size-5 animate-spin text-brand-700" />
+                Memuat data IDP...
+              </td>
+            </tr>
+          ) : entries.length === 0 ? (
+            <tr>
+              <td
+                colSpan={7}
+                className="px-5 py-24 text-center text-sm text-stone-600"
+              >
+                <FileText className="mx-auto mb-3 size-6 text-brand-700" />
+                Belum ada aktivitas pengembangan.
+              </td>
+            </tr>
+          ) : (
+            entries.map((entry) => (
+              <tr key={entry.id} className="group">
+                <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-600 group-last:border-b-0">
+                  {formatDate(entry.createdAt)}
+                </td>
+                <td className="border-b border-stone-100 px-5 py-4 text-sm font-medium text-stone-900 group-last:border-b-0">
+                  {session?.email ?? "Pengguna"}
+                </td>
+                <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
+                  {categoryLabel(entry.category)}
+                </td>
+                <td className="max-w-xs border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
+                  <span className="line-clamp-2">{entry.activity}</span>
+                </td>
+                <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
+                  {entry.durationMinutes >= 60
+                    ? `${(entry.durationMinutes / 60).toFixed(1).replace(".0", "")} jam`
+                    : `${entry.durationMinutes} menit`}
+                </td>
+                <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
+                  {entry.documents.length > 0
+                    ? `${entry.documents.length} dokumen`
+                    : "Belum ada"}
+                </td>
+                <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
+                  <div className="flex items-center gap-1">
+                    <Link
+                      to={`/idp/input/${entry.id}`}
+                      aria-label={`Lihat ${entry.activity}`}
+                      className="rounded-lg p-2 text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                    >
+                      <Eye className="size-4" />
+                    </Link>
+                    <Link
+                      to={`/idp/input/${entry.id}/edit`}
+                      aria-label={`Ubah ${entry.activity}`}
+                      className="rounded-lg p-2 text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                    >
+                      <Pencil className="size-4" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void deleteEntry(entry)}
+                      disabled={deletingId === entry.id}
+                      aria-label={`Hapus ${entry.activity}`}
+                      className="rounded-lg p-2 text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {deletingId === entry.id ? (
+                        <LoaderCircle className="size-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-4" />
+                      )}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}

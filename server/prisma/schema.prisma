@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum IdpCategory {
+  CAREER                @map("career")
+  PHYSICAL_HEALTH       @map("physical_health")
+  SPIRITUALITY          @map("spirituality")
+  MENTAL_HEALTH         @map("mental_health")
+  COMMUNITY_INVOLVEMENT @map("community_involvement")
+
+  @@map("idp_category")
+}
+
+enum IdpAuditAction {
+  LOGIN
+  CREATE
+  UPDATE
+  DELETE
+  UPLOAD_DOCUMENT
+  DELETE_DOCUMENT
+  DOWNLOAD_DOCUMENT
+  VIEW_STAFF_ACTIVITIES
+
+  @@map("idp_audit_action")
+}
+
+model IdpEntry {
+  id                    String       @id @default(uuid()) @db.Uuid
+  centralOrganizationId String       @map("central_organization_id") @db.VarChar(191)
+  centralPersonId       String       @map("central_person_id") @db.VarChar(191)
+  category              IdpCategory
+  activity              String       @db.Text
+  durationMinutes       Int          @map("duration_minutes")
+  documents             IdpDocument[]
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([centralOrganizationId, centralPersonId, createdAt(sort: Desc)], map: "idp_entries_owner_created_at_idx")
+  @@index([category], map: "idp_entries_category_idx")
+  @@map("idp_entries")
+}
+
+model IdpDocument {
+  id           String   @id @default(uuid()) @db.Uuid
+  idpEntryId   String   @map("idp_entry_id") @db.Uuid
+  storageKey   String   @unique(map: "idp_documents_storage_key_key") @map("storage_key") @db.VarChar(512)
+  originalName String   @map("original_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(127)
+  sizeBytes    Int      @map("size_bytes")
+  uploadedAt   DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  idpEntry     IdpEntry @relation(fields: [idpEntryId], references: [id], onDelete: Cascade)
+
+  @@index([idpEntryId, uploadedAt], map: "idp_documents_entry_uploaded_at_idx")
+  @@map("idp_documents")
+}
+
+model IdpAuditLog {
+  id                    String         @id @default(uuid()) @db.Uuid
+  centralOrganizationId String         @map("central_organization_id") @db.VarChar(191)
+  actorPersonId         String         @map("actor_person_id") @db.VarChar(191)
+  subjectPersonId       String         @map("subject_person_id") @db.VarChar(191)
+  idpEntryId            String?        @map("idp_entry_id") @db.Uuid
+  action                IdpAuditAction
+  category              IdpCategory?
+  durationMinutes       Int?           @map("duration_minutes")
+  eventKey              String?        @unique(map: "idp_audit_logs_event_key_key") @map("event_key") @db.VarChar(255)
+  metadata              Json?
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([centralOrganizationId, createdAt(sort: Desc)], map: "idp_audit_logs_org_created_at_idx")
+  @@index([centralOrganizationId, subjectPersonId, createdAt(sort: Desc)], map: "idp_audit_logs_subject_created_at_idx")
+  @@index([idpEntryId], map: "idp_audit_logs_entry_id_idx")
+  @@map("idp_audit_logs")
+}
