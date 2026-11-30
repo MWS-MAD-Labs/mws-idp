@@ -55,9 +55,11 @@ function driveFolderId(): string {
 
 async function loadCredentials(): Promise<ServiceAccountCredentials> {
   try {
-    const parsed = JSON.parse(
-      await readFile(serviceAccountPath(), "utf8"),
-    ) as Partial<ServiceAccountCredentials>;
+    const encoded = envValue("GOOGLE_SERVICE_ACCOUNT_JSON_BASE64");
+    const serialized = encoded
+      ? Buffer.from(encoded.replaceAll(/\s/g, ""), "base64").toString("utf8")
+      : await readFile(serviceAccountPath(), "utf8");
+    const parsed = JSON.parse(serialized) as Partial<ServiceAccountCredentials>;
     if (!parsed.client_email || !parsed.private_key) {
       throw new Error("Service account credentials are incomplete");
     }

@@ -41,9 +41,9 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL is required}
       DATABASE_URL: postgresql://${POSTGRES_USER:-idp}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-idp}?schema=public
       DATABASE_URL_DOCKER: ""
-      CENTRAL_API_BASE_URL: ${CENTRAL_API_BASE_URL:?CENTRAL_API_BASE_URL is required}
-      CENTRAL_API_TOKEN: ${CENTRAL_API_TOKEN:?CENTRAL_API_TOKEN is required}
-      CENTRAL_ORGANIZATION_ID: ${CENTRAL_ORGANIZATION_ID:?CENTRAL_ORGANIZATION_ID is required}
+      CENTRAL_API_BASE_URL: ${CENTRAL_API_BASE_URL:-}
+      CENTRAL_API_TOKEN: ${CENTRAL_API_TOKEN:-}
+      CENTRAL_ORGANIZATION_ID: ${CENTRAL_ORGANIZATION_ID:-}
       CENTRAL_APPLICATION_ID: ${CENTRAL_APPLICATION_ID:-idp}
       CENTRAL_REQUEST_TIMEOUT_MS: ${CENTRAL_REQUEST_TIMEOUT_MS:-5000}
       CENTRAL_ACCESS_CACHE_SECONDS: ${CENTRAL_ACCESS_CACHE_SECONDS:-30}
@@ -52,13 +52,8 @@ services:
       HUB_ACCESS_COOKIE_NAME: ${HUB_ACCESS_COOKIE_NAME:-}
       DOCUMENT_STORAGE_PROVIDER: google-drive
       GDRIVE_ID: ${GDRIVE_ID:?GDRIVE_ID is required}
-      GOOGLE_SERVICE_ACCOUNT_FILE: /run/secrets/google-service-account.json
+      GOOGLE_SERVICE_ACCOUNT_JSON_BASE64: ${GOOGLE_SERVICE_ACCOUNT_JSON_BASE64:?GOOGLE_SERVICE_ACCOUNT_JSON_BASE64 is required}
     command: ["sh", "-c", "bun run db:migrate:deploy && exec bun run start"]
-    volumes:
-      - type: bind
-        source: ${GOOGLE_SERVICE_ACCOUNT_HOST_PATH:?GOOGLE_SERVICE_ACCOUNT_HOST_PATH is required}
-        target: /run/secrets/google-service-account.json
-        read_only: true
     depends_on:
       postgres:
         condition: service_healthy

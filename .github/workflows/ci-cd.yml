@@ -1,64 +1,162 @@
-name: MWS IDP CI/CD
+name: MWS IDP CI/CD Pipeline
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, staging]
+    branches: [staging, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: idp-ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  quality:
-    name: Test and build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  test-be:
+    name: Backend Validation (Bun, Hono)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       NODE_ENV: test
       APP_BASE_PATH: /idp
       FRONTEND_URL: http://localhost:5179
       HUB_BASE_URL: http://hub.local
-      DATABASE_URL: postgresql://idp:idp@localhost:5432/idp
-      VITE_APP_BASE_PATH: /idp
+      DATABASE_URL: postgresql://idp:idp@127.0.0.1:5432/idp_ci_test
+    defaults:
+      run:
+        working-directory: server
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - uses: actions/checkout@v5
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
 
-      - name: Install server dependencies
-        working-directory: server
+      # mws-central-auth is installed from GitHub and builds itself in prepare.
+      - name: Install Git dependency build tools
+        run: npm install --global tsup@8.3.0 typescript@6.0.3
+
+      - name: Install BE deps
         run: bun install --frozen-lockfile
 
-      - name: Validate server
-        working-directory: server
-        run: |
-          bun run db:validate
-          bun run typecheck
-          bun test
+      - name: Validate Prisma schema
+        run: bun run db:validate
 
-      - name: Install client dependencies
+      - name: Typecheck BE
+        run: bun run typecheck
+
+      - name: Test BE
+        run: bun test
+
+  test-fe:
+    name: Frontend Validation (Vite)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VITE_APP_BASE_PATH: /idp
+    defaults:
+      run:
         working-directory: client
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install FE deps
         run: bun install --frozen-lockfile
 
-      - name: Validate client
-        working-directory: client
-        run: |
-          bun run lint
-          bun run build
+      - name: Lint FE
+        run: bun run lint
+
+      - name: Build FE
+        run: bun run build
+
+  build-images:
+    name: Validate Compose and Build Images
+    needs: [test-be, test-fe]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
 
       - name: Validate Docker Compose
         run: docker compose --env-file docker-compose.env.example -f docker-compose.yml config --quiet
 
       - name: Build Docker images
         run: docker compose --env-file docker-compose.env.example -f docker-compose.yml build
+
+  sync-permissions-staging:
+    name: Send Permission List To Central (Staging)
+    needs: [build-images]
+    if: success() && github.ref == 'refs/heads/staging' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install Git dependency build tools
+        run: npm install --global tsup@8.3.0 typescript@6.0.3
+
+      - name: Install BE deps
+        run: bun install --frozen-lockfile
+
+      - name: Send permissions
+        env:
+          CENTRAL_API_BASE_URL: ${{ vars.CENTRAL_API_BASE_URL || secrets.CENTRAL_API_BASE_URL_STAGING || secrets.CENTRAL_API_BASE_URL }}
+          CENTRAL_API_TOKEN: ${{ secrets.CENTRAL_API_TOKEN_STAGING || secrets.CENTRAL_API_TOKEN }}
+          CENTRAL_APPLICATION_ID: idp
+        run: |
+          if [ -z "$CENTRAL_API_BASE_URL" ] || [ -z "$CENTRAL_API_TOKEN" ]; then
+            echo "::warning::Central staging is not configured yet; skipping permission sync for this bootstrap deploy."
+            exit 0
+          fi
+          bun run permissions:sync
+
+  deploy-staging:
+    name: Trigger Komodo Deploy (Staging)
+    needs: [sync-permissions-staging]
+    if: success() && github.ref == 'refs/heads/staging' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: staging
+
+    steps:
+      - name: Trigger Komodo webhook
+        env:
+          KOMODO_WEBHOOK_URL: ${{ secrets.KOMODO_WEBHOOK_URL_STAGING || secrets.KOMODO_STAGING_WEBHOOK_URL }}
+          KOMODO_WEBHOOK_SECRET: ${{ secrets.KOMODO_WEBHOOK_SECRET_STAGING || secrets.KOMODO_STAGING_WEBHOOK_SECRET || secrets.KOMODO_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$KOMODO_WEBHOOK_URL" ] || [ -z "$KOMODO_WEBHOOK_SECRET" ]; then
+            echo "::error::Set KOMODO_WEBHOOK_URL_STAGING and KOMODO_WEBHOOK_SECRET_STAGING in the GitHub Environment (staging)."
+            exit 1
+          fi
+
+          payload='{"ref":"refs/heads/staging"}'
+          signature="sha256=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$KOMODO_WEBHOOK_SECRET" | sed 's/^.* //')"
+
+          HTTP_STATUS=$(curl -s -o /tmp/komodo_response.txt -w "%{http_code}" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -H "X-Hub-Signature-256: $signature" \
+            -d "$payload" \
+            "$KOMODO_WEBHOOK_URL")
+
+          echo "Komodo response [HTTP $HTTP_STATUS]:"
+          cat /tmp/komodo_response.txt
+          [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ] || exit 1

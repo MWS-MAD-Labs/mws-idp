@@ -22,8 +22,9 @@ Environment minimum:
 - `CENTRAL_APPLICATION_ID` (fallback: `HUB_SSO_APP_ID`, lalu `idp`)
 - `HUB_BASE_URL`
 - `GDRIVE_ID` untuk folder tujuan Google Drive
-- `GOOGLE_SERVICE_ACCOUNT_FILE` (wajib diset eksplisit di staging; arahkan ke
-  credential JSON yang di-mount di luar Git)
+- `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64` berisi credential service account JSON
+  dalam Base64 satu baris. `GOOGLE_SERVICE_ACCOUNT_FILE` hanya menjadi fallback
+  untuk development lokal.
 - `DOCUMENT_STORAGE_PROVIDER` (opsional: `google-drive` atau `minio`; jika
   kosong, Google Drive dipakai ketika `GDRIVE_ID` tersedia)
 - Konfigurasi `MINIO_*` hanya diperlukan sebagai fallback atau untuk membaca
@@ -115,10 +116,23 @@ di database untuk tampilan dan nama file saat pengguna mengunduh dokumen.
 ## Deployment Docker dan Komo
 
 Workflow [GitHub Actions](../.github/workflows/ci-cd.yml) menjalankan validasi
-server, client, dan build Docker pada push ke `main` atau `staging`, serta dapat
-dijalankan manual. Komo menangani deployment dengan sinkronisasi branch
-`staging`. Karena sinkronisasi Komo dan workflow sama-sama dipicu oleh push,
-keduanya dapat mulai berjalan bersamaan.
+backend dan frontend secara paralel pada push ke `main` atau `staging`, lalu
+memvalidasi Compose dan membangun image Docker. Khusus branch `staging`, workflow
+kemudian menyinkronkan permission ke Central dan memanggil webhook Komodo setelah
+semua validasi berhasil. Deployment `main` belum diaktifkan.
+
+Simpan `CENTRAL_API_BASE_URL` sebagai variable serta `CENTRAL_API_TOKEN_STAGING`,
+`KOMODO_WEBHOOK_URL_STAGING`, dan `KOMODO_WEBHOOK_SECRET_STAGING` sebagai secret
+pada GitHub Environment `staging`. Jangan pasang trigger deploy langsung dari
+push ke stack yang sama karena deployment harus dimulai oleh job webhook setelah
+seluruh job sebelumnya berhasil.
+
+Untuk bootstrap pertama sebelum Central staging tersedia, ketiga environment
+`CENTRAL_API_BASE_URL`, `CENTRAL_API_TOKEN`, dan `CENTRAL_ORGANIZATION_ID` boleh
+dikosongkan. Workflow akan melewati sinkronisasi permission dengan warning dan
+tetap memanggil webhook Komodo. Healthcheck tetap tersedia, tetapi login dan API
+yang membutuhkan Central belum dapat dipakai. Isi konfigurasi Central lalu push
+ulang setelah Central staging aktif.
 
 `compose.yml` digunakan untuk dependency development lokal. Deployment Komo
 harus memakai `docker-compose.yml`, yang menjalankan PostgreSQL, backend Bun,
@@ -127,10 +141,9 @@ dan frontend Nginx. Nginx melayani SPA pada `/idp`, meneruskan
 backend sedang restart.
 
 Salin `docker-compose.env.example` menjadi `.env`, lalu isi seluruh credential.
-Khusus credential Google, upload JSON ke host deployment dan isi
-`GOOGLE_SERVICE_ACCOUNT_HOST_PATH` dengan absolute path file tersebut. File
-dipasang read-only pada `/run/secrets/google-service-account.json` dan tidak
-pernah disalin ke image.
+Simpan credential Google sebagai secret `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64`
+dalam Base64 satu baris. Credential diteruskan ke container sebagai environment
+variable dan tidak pernah disalin ke image atau repository.
 
 Gunakan `COMPOSE_PROJECT_NAME`, `GATEWAY_ALIAS`, dan host port yang berbeda
 untuk stack staging dan production apabila keduanya berada pada Docker host
