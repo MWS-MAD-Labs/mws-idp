@@ -4,10 +4,13 @@ import type { AppPermission, AppRole } from "../lib/access-control";
 export type Session = {
   personId: string;
   organizationId: string;
+  full_name: string | null;
   email: string;
   source: "employee" | "student";
   unit: string | null;
   unitId: string | null;
+  canViewAllStaffUnits: boolean;
+  canViewAllStaffActivities: boolean;
   avatarUrl: string | null;
   role: AppRole;
   permissions: AppPermission[];

@@ -1,0 +1,10 @@
+node_modules
+src/.env
+.env
+.env.*
+secret
+src/test
+coverage
+.git
+.gitignore
+Dockerfile

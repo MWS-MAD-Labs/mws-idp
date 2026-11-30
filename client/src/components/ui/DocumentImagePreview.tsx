@@ -9,7 +9,7 @@ type PreviewSource =
 
 export default function DocumentImagePreview(source: PreviewSource) {
   const mimeType = source.file?.type ?? source.document?.mimeType;
-  const name = source.file?.name ?? source.document?.originalName ?? "gambar";
+  const name = source.file?.name ?? source.document?.originalName ?? "image";
   const [url, setUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
@@ -51,9 +51,9 @@ export default function DocumentImagePreview(source: PreviewSource) {
   return (
     <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg border border-stone-200 bg-stone-50">
       {status === "loading" ? (
-        <LoaderCircle aria-label={`Memuat preview ${name}`} className="size-4 animate-spin text-brand-700" />
+        <LoaderCircle aria-label={`Loading preview for ${name}`} className="size-4 animate-spin text-brand-700" />
       ) : status === "error" || !url ? (
-        <ImageOff aria-label={`Preview ${name} tidak tersedia`} className="size-5 text-stone-400" />
+        <ImageOff aria-label={`Preview unavailable for ${name}`} className="size-5 text-stone-400" />
       ) : (
         <img src={url} alt={`Preview ${name}`} className="size-full object-cover" />
       )}

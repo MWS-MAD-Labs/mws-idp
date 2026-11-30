@@ -19,17 +19,17 @@ type IdpListResponse = {
 };
 
 const columns = [
-  "Tanggal",
-  "Nama",
-  "Area pengembangan",
-  "Aktivitas",
-  "Durasi",
-  "Dokumentasi",
-  "Aksi",
+  "Date",
+  "Name",
+  "Development area",
+  "Activity",
+  "Duration",
+  "Supporting documents",
+  "Actions",
 ];
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -52,9 +52,9 @@ export default function IdpTable() {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
         toast.error(
-          error instanceof Error ? error.message : "Data IDP gagal dimuat.",
+          error instanceof Error ? error.message : "Could not load IDP entries.",
         );
-      })
+      }, )
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
@@ -62,16 +62,16 @@ export default function IdpTable() {
   }, []);
 
   async function deleteEntry(entry: IdpEntry) {
-    if (!window.confirm(`Hapus aktivitas “${entry.activity}”?`)) return;
+    if (!window.confirm(`Delete “${entry.activity}”? This action cannot be undone.`)) return;
     setDeletingId(entry.id);
-    const toastId = toast.loading("Menghapus aktivitas...");
+    const toastId = toast.loading("Deleting activity…");
     try {
       await apiRequest<void>(`/api/idp/${entry.id}`, { method: "DELETE" });
       setEntries((current) => current.filter((item) => item.id !== entry.id));
-      toast.success("Aktivitas berhasil dihapus.", { id: toastId });
+      toast.success("Activity deleted.", { id: toastId });
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Aktivitas gagal dihapus.",
+        error instanceof Error ? error.message : "Could not delete the activity.",
         {
           id: toastId,
         },
@@ -85,7 +85,7 @@ export default function IdpTable() {
     <div className="w-full overflow-x-auto p-4 sm:p-6 lg:p-8">
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pb-4">
         <Link
-          to="/idp/input"
+          to="/history/input"
           className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
         >
           <FilePlus2 aria-hidden="true" className="size-4 shrink-0" />
@@ -113,7 +113,7 @@ export default function IdpTable() {
                 className="px-5 py-24 text-center text-sm text-stone-600"
               >
                 <LoaderCircle className="mx-auto mb-3 size-5 animate-spin text-brand-700" />
-                Memuat data IDP...
+                Loading IDP entries…
               </td>
             </tr>
           ) : entries.length === 0 ? (
@@ -123,7 +123,7 @@ export default function IdpTable() {
                 className="px-5 py-24 text-center text-sm text-stone-600"
               >
                 <FileText className="mx-auto mb-3 size-6 text-brand-700" />
-                Belum ada aktivitas pengembangan.
+                No development activities yet.
               </td>
             </tr>
           ) : (
@@ -133,7 +133,7 @@ export default function IdpTable() {
                   {formatDate(entry.createdAt)}
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm font-medium text-stone-900 group-last:border-b-0">
-                  {session?.email ?? "Pengguna"}
+                  {session?.full_name ?? "User"}
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
                   {categoryLabel(entry.category)}
@@ -143,26 +143,26 @@ export default function IdpTable() {
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
                   {entry.durationMinutes >= 60
-                    ? `${(entry.durationMinutes / 60).toFixed(1).replace(".0", "")} jam`
-                    : `${entry.durationMinutes} menit`}
+                    ? `${(entry.durationMinutes / 60).toFixed(1).replace(".0", "")} hr`
+                    : `${entry.durationMinutes} min`}
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
                   {entry.documents.length > 0
-                    ? `${entry.documents.length} dokumen`
-                    : "Belum ada"}
+                    ? `${entry.documents.length} ${entry.documents.length === 1 ? "document" : "documents"}`
+                    : "None"}
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                   <div className="flex items-center gap-1">
                     <Link
-                      to={`/idp/input/${entry.id}`}
-                      aria-label={`Lihat ${entry.activity}`}
+                      to={`/history/input/${entry.id}`}
+                      aria-label={`View ${entry.activity}`}
                       className="rounded-lg p-2 text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     >
                       <Eye className="size-4" />
                     </Link>
                     <Link
-                      to={`/idp/input/${entry.id}/edit`}
-                      aria-label={`Ubah ${entry.activity}`}
+                      to={`/history/input/${entry.id}/edit`}
+                      aria-label={`Edit ${entry.activity}`}
                       className="rounded-lg p-2 text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     >
                       <Pencil className="size-4" />
@@ -171,7 +171,7 @@ export default function IdpTable() {
                       type="button"
                       onClick={() => void deleteEntry(entry)}
                       disabled={deletingId === entry.id}
-                      aria-label={`Hapus ${entry.activity}`}
+                      aria-label={`Delete ${entry.activity}`}
                       className="rounded-lg p-2 text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {deletingId === entry.id ? (

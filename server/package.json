@@ -19,6 +19,7 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
+    "storage:check": "bun src/scripts/check-google-drive.ts",
     "permissions:sync": "bun src/scripts/sync-central-permission.ts sync",
     "permissions:check": "bun src/scripts/sync-central-permission.ts check"
   },

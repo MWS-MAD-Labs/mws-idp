@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../lib/auth";
-import { frontendOrigins } from "../lib/env";
+import { appPath, frontendOrigins } from "../lib/env";
 import { hubSession } from "../lib/hub-session";
 
 const authRoutes = new Hono<AppEnv>();
@@ -9,8 +9,8 @@ authRoutes.get("/session-config", (context) =>
   context.json({ data: { refreshUrl: hubSession().refreshUrl() } }),
 );
 
-function frontendUrl(path = "/"): string {
-  return new URL(path, frontendOrigins()[0]).toString();
+function frontendUrl(path: `/${string}` = "/"): string {
+  return new URL(appPath(path), frontendOrigins()[0]).toString();
 }
 
 authRoutes.get("/sso", async (context) => {

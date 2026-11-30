@@ -13,14 +13,21 @@ Environment minimum:
 
 - `DATABASE_URL`
 - `DATABASE_URL_DOCKER` (opsional; diprioritaskan untuk Compose lokal)
-- `FRONTEND_URL`
+- `APP_BASE_PATH` (opsional, default `/idp`)
+- `FRONTEND_URL` (origin frontend tanpa path, misalnya
+  `https://app.millenniaws.sch.id`)
 - `CENTRAL_API_BASE_URL`
 - `CENTRAL_API_TOKEN`
 - `CENTRAL_ORGANIZATION_ID`
 - `CENTRAL_APPLICATION_ID` (fallback: `HUB_SSO_APP_ID`, lalu `idp`)
 - `HUB_BASE_URL`
-- `MINIO_ENDPOINT`, `MINIO_PORT`, dan `MINIO_USE_SSL`
-- `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, dan `MINIO_BUCKET`
+- `GDRIVE_ID` untuk folder tujuan Google Drive
+- `GOOGLE_SERVICE_ACCOUNT_FILE` (wajib diset eksplisit di staging; arahkan ke
+  credential JSON yang di-mount di luar Git)
+- `DOCUMENT_STORAGE_PROVIDER` (opsional: `google-drive` atau `minio`; jika
+  kosong, Google Drive dipakai ketika `GDRIVE_ID` tersedia)
+- Konfigurasi `MINIO_*` hanya diperlukan sebagai fallback atau untuk membaca
+  dokumen lama yang masih tersimpan di MinIO
 
 Untuk development lokal, PostgreSQL dan MinIO dijalankan bersama melalui
 Docker Compose:
@@ -44,6 +51,13 @@ Jalankan server:
   bun run dev
 ```
 
+Validasi bahwa service account dapat menulis dan menghapus file uji pada folder
+Google Drive yang dikonfigurasi:
+
+```bash
+bun run storage:check
+```
+
 ## Permission Central
 
 Publish manifest permission aplikasi:
@@ -59,35 +73,96 @@ harus dikonfirmasi eksplisit dengan `--confirm-removals`.
 
 ## API
 
-Semua endpoint `/api/*` memerlukan Hub session dan entitlement Central aktif.
+Semua endpoint `/idp/api/*` memerlukan Hub session dan entitlement Central
+aktif. Prefix `/idp` berasal dari `APP_BASE_PATH` dan dapat diganti bila perlu.
 
-- `GET /auth/sso` (entry dari kartu Hub)
-- `GET /auth/hub`
-- `GET /auth/logout`
-- `GET /api/session`
-- `GET /api/dashboard/me?period=&value=`
-- `GET /api/dashboard/periods?scope=me`
-- `GET /api/idp/dashboard`
-- `GET /api/idp`
-- `POST /api/idp`
-- `GET /api/idp/:id`
-- `PATCH /api/idp/:id`
-- `DELETE /api/idp/:id`
-- `POST /api/idp/:id/documents`
-- `GET /api/idp/:id/documents/:documentId/download`
-- `DELETE /api/idp/:id/documents/:documentId`
-- `GET /api/admin/staff`
-- `GET /api/admin/staff/:personId/activities`
-- `GET /api/admin/audit-logs`
+- `GET /idp/auth/sso` (entry dari kartu Hub)
+- `GET /idp/auth/hub`
+- `GET /idp/auth/logout`
+- `GET /idp/api/session`
+- `GET /idp/api/dashboard/me?period=&value=`
+- `GET /idp/api/dashboard/periods?scope=me`
+- `GET /idp/api/idp/dashboard`
+- `GET /idp/api/idp`
+- `POST /idp/api/idp`
+- `GET /idp/api/idp/:id`
+- `PATCH /idp/api/idp/:id`
+- `DELETE /idp/api/idp/:id`
+- `POST /idp/api/idp/:id/documents`
+- `GET /idp/api/idp/:id/documents/:documentId/download`
+- `DELETE /idp/api/idp/:id/documents/:documentId`
+- `GET /idp/api/admin/staff`
+- `GET /idp/api/admin/staff/:personId/activities`
+- `GET /idp/api/admin/audit-logs`
 
 CRUD personal selalu mengambil organization/person ID dari session. Client tidak
 dapat memilih owner data. Create, update, dan delete dicatat ke audit log dalam
 transaksi database yang sama.
 
-Dokumen pendukung disimpan pada bucket MinIO private. Format yang diizinkan
-adalah JPG, PNG, dan PDF, maksimal 5 file per IDP dan 5 MB per file. Nama object
-dibangkitkan server, isi file diperiksa menggunakan signature file, dan key
-storage tidak pernah dikirim ke client.
+Dokumen baru disimpan secara private pada folder Google Drive yang ditentukan
+oleh `GDRIVE_ID`. Untuk upload dengan service account, gunakan Shared Drive dan
+tambahkan email service account sebagai anggota dengan akses tulis. Format yang
+diizinkan adalah JPG, PNG, dan PDF, maksimal 5 file per IDP dan 5 MB per file.
+Nama file dibangkitkan server, isi file diperiksa menggunakan signature file,
+dan Google Drive file ID tidak pernah dikirim ke client. Dokumen MinIO lama
+tetap dapat dibaca dan dihapus berdasarkan format storage key yang sudah
+tersimpan.
+
+Google Drive membuat folder unit secara otomatis di bawah `GDRIVE_ID`. Nama
+file menggunakan format slug `unit_nama_category.ext`; nama asli tetap disimpan
+di database untuk tampilan dan nama file saat pengguna mengunduh dokumen.
+
+## Deployment Docker dan Komo
+
+Workflow [GitHub Actions](../.github/workflows/ci-cd.yml) menjalankan validasi
+server, client, dan build Docker pada push ke `main` atau `staging`, serta dapat
+dijalankan manual. Komo menangani deployment dengan sinkronisasi branch
+`staging`. Karena sinkronisasi Komo dan workflow sama-sama dipicu oleh push,
+keduanya dapat mulai berjalan bersamaan.
+
+`compose.yml` digunakan untuk dependency development lokal. Deployment Komo
+harus memakai `docker-compose.yml`, yang menjalankan PostgreSQL, backend Bun,
+dan frontend Nginx. Nginx melayani SPA pada `/idp`, meneruskan
+`/idp/api/*` serta `/idp/auth/*` tanpa menghapus prefix, dan tetap healthy saat
+backend sedang restart.
+
+Salin `docker-compose.env.example` menjadi `.env`, lalu isi seluruh credential.
+Khusus credential Google, upload JSON ke host deployment dan isi
+`GOOGLE_SERVICE_ACCOUNT_HOST_PATH` dengan absolute path file tersebut. File
+dipasang read-only pada `/run/secrets/google-service-account.json` dan tidak
+pernah disalin ke image.
+
+Gunakan `COMPOSE_PROJECT_NAME`, `GATEWAY_ALIAS`, dan host port yang berbeda
+untuk stack staging dan production apabila keduanya berada pada Docker host
+yang sama. Contoh env menggunakan nama serta port khusus staging.
+
+Nilai environment publik:
+
+| Environment | `FRONTEND_URL` | URL aplikasi |
+| --- | --- | --- |
+| Staging | `https://app-stg.mws.web.id` | `https://app-stg.mws.web.id/idp/` |
+| Production | `https://app.millenniaws.sch.id` | `https://app.millenniaws.sch.id/idp/` |
+
+Jika gateway network belum tersedia pada host, buat sekali:
+
+```bash
+docker network create mws-unified
+```
+
+Validasi dan jalankan stack:
+
+```bash
+docker compose -f docker-compose.yml config
+docker compose -f docker-compose.yml up -d --build
+docker compose -f docker-compose.yml ps
+```
+
+Migration dijalankan otomatis sebelum backend mulai. Healthcheck frontend ada
+di `/health`, sedangkan healthcheck backend tersedia melalui `/idp/health`.
+Daftarkan entry/callback Hub per environment:
+
+- `https://app-stg.mws.web.id/idp/auth/sso`
+- `https://app.millenniaws.sch.id/idp/auth/sso`
 
 API dibatasi 120 request/menit per pengguna, mutation IDP 30 request/menit,
 dan upload dokumen 10 request/15 menit. Counter saat ini berada di memory satu

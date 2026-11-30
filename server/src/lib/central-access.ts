@@ -154,15 +154,37 @@ export function canAccessAllStaffUnits(role: AppRole): boolean {
   return role === "SUPER_ADMIN";
 }
 
-export function canAccessStaffUnit(
-  role: AppRole,
-  viewerUnitId: string | null,
+function normalizedStaffLabel(value: string): string {
+  return value.trim().toLowerCase().replace(/[\s_-]+/g, " ");
+}
+
+export function canAccessAllStaffActivities(
+  employee: Pick<
+    EmployeeProfile,
+    "unit" | "job_position" | "job_level"
+  > | null,
+): boolean {
+  if (!employee) return false;
+  const compactUnit = normalizedStaffLabel(employee.unit).replaceAll(" ", "");
+  const leadership = [employee.job_position, employee.job_level].map(
+    normalizedStaffLabel,
+  );
+  return (
+    compactUnit.includes("madlabs") ||
+    leadership.some((value) => /(^| )(director|direktur)( |$)/.test(value))
+  );
+}
+
+export function canAccessStaffActivity(
+  viewer: Pick<
+    EmployeeProfile,
+    "unit" | "unit_id" | "job_position" | "job_level"
+  > | null,
   targetUnitId: string,
 ): boolean {
-  return (
-    role === "SUPER_ADMIN" ||
-    (viewerUnitId !== null && targetUnitId.trim() === viewerUnitId)
-  );
+  if (canAccessAllStaffActivities(viewer)) return true;
+  const viewerUnitId = viewer?.unit_id.trim();
+  return Boolean(viewerUnitId && targetUnitId.trim() === viewerUnitId);
 }
 
 export async function lookupCentralEmployee(personId: string) {

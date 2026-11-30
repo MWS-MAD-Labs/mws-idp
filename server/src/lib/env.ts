@@ -29,15 +29,36 @@ export function serverPort(): number {
   return positiveIntegerEnv("PORT", 3000);
 }
 
+export function appBasePath(): string {
+  const configured = envValue("APP_BASE_PATH") ?? "/idp";
+  const normalized =
+    configured === "/" ? "" : `/${configured.replace(/^\/+|\/+$/g, "")}`;
+  if (normalized && !/^\/[a-z0-9/_-]+$/i.test(normalized)) {
+    throw new Error("APP_BASE_PATH must contain URL path segments only");
+  }
+  return normalized;
+}
+
+export function appPath(path: `/${string}`): string {
+  return `${appBasePath()}${path}`;
+}
+
 export function frontendOrigins(): string[] {
   const configured = envValue("FRONTEND_URL");
   if (configured) {
     return configured
       .split(",")
-      .map((origin) => origin.trim().replace(/\/+$/, ""))
-      .filter(Boolean);
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+      .map((origin) => {
+        try {
+          return new URL(origin).origin;
+        } catch {
+          throw new Error(`FRONTEND_URL contains an invalid URL: ${origin}`);
+        }
+      });
   }
 
   if (isProduction()) throw new Error("FRONTEND_URL is not configured");
-  return ["http://localhost:5173", "http://127.0.0.1:5173"];
+  return ["http://localhost:5179", "http://127.0.0.1:5179"];
 }

@@ -9,10 +9,11 @@ import LogSystem from "./pages/Admin/LogSystem";
 import User from "./pages/Admin/User";
 import UserActivities from "./pages/Admin/UserActivities";
 import { Toaster } from "react-hot-toast";
+import { appBasePath } from "./lib/api";
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={appBasePath || undefined}>
       <AuthProvider>
         <Toaster
           position="top-right"
@@ -45,7 +46,7 @@ export default function App() {
                 }
               />
               <Route
-                path="/idp"
+                path="/history"
                 element={
                   <RequirePermission permission="idp.read">
                     <IdpTable />
@@ -53,7 +54,7 @@ export default function App() {
                 }
               />
               <Route
-                path="/idp/input"
+                path="/history/input"
                 element={
                   <RequirePermission permission="idp.create">
                     <IdpForm />
@@ -61,7 +62,7 @@ export default function App() {
                 }
               />
               <Route
-                path="/idp/input/:id"
+                path="/history/input/:id"
                 element={
                   <RequirePermission permission="idp.read">
                     <IdpForm />
@@ -69,7 +70,7 @@ export default function App() {
                 }
               />
               <Route
-                path="/idp/input/:id/edit"
+                path="/history/input/:id/edit"
                 element={
                   <RequirePermission permission="idp.update">
                     <IdpForm />

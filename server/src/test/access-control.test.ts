@@ -22,13 +22,16 @@ import {
 } from "../middleware/rate-limit";
 import {
   DocumentValidationError,
+  googleDriveDocumentLocation,
   validateDocumentFiles,
 } from "../services/document-service";
 import {
+  canAccessAllStaffActivities,
   canAccessAllStaffUnits,
-  canAccessStaffUnit,
+  canAccessStaffActivity,
   staffDirectoryUnitId,
 } from "../lib/central-access";
+import { isGoogleDriveStorageKey } from "../lib/document-storage";
 
 const identity: AuthIdentity = {
   personId: "person-1",
@@ -103,13 +106,62 @@ describe("Central employee directory", () => {
     expect(staffDirectoryUnitId(null, false)).toBeNull();
   });
 
-  it("limits admins to their own unit while super admins may cross units", () => {
+  it("keeps directory scope role-based", () => {
     expect(canAccessAllStaffUnits("ADMIN")).toBe(false);
     expect(canAccessAllStaffUnits("SUPER_ADMIN")).toBe(true);
-    expect(canAccessStaffUnit("ADMIN", "unit-a", "unit-a")).toBe(true);
-    expect(canAccessStaffUnit("ADMIN", "unit-a", "unit-b")).toBe(false);
-    expect(canAccessStaffUnit("ADMIN", null, "unit-a")).toBe(false);
-    expect(canAccessStaffUnit("SUPER_ADMIN", null, "unit-b")).toBe(true);
+  });
+
+  it("allows MADLABS and directors to view all activities", () => {
+    expect(
+      canAccessAllStaffActivities({
+        unit: "MWS MAD Labs",
+        job_position: "Software Engineer",
+        job_level: "Staff",
+      }),
+    ).toBe(true);
+    expect(
+      canAccessAllStaffActivities({
+        unit: "Secondary School",
+        job_position: "Director of School",
+        job_level: "Leadership",
+      }),
+    ).toBe(true);
+  });
+
+  it("limits heads to activities in their own unit regardless of role", () => {
+    const head = {
+      unit: "Secondary School",
+      unit_id: "unit-secondary",
+      job_position: "Head of Secondary",
+      job_level: "Head",
+    };
+    expect(canAccessAllStaffActivities(head)).toBe(false);
+    expect(canAccessStaffActivity(head, "unit-secondary")).toBe(true);
+    expect(canAccessStaffActivity(head, "unit-primary")).toBe(false);
+    expect(canAccessStaffActivity(null, "unit-primary")).toBe(false);
+  });
+});
+
+describe("document storage routing", () => {
+  it("distinguishes new Google Drive IDs from legacy MinIO object keys", () => {
+    expect(isGoogleDriveStorageKey("gdrive:drive-file-id")).toBe(true);
+    expect(
+      isGoogleDriveStorageKey("organization/person/entry/object"),
+    ).toBe(false);
+  });
+
+  it("builds unit folders and readable file names", () => {
+    expect(
+      googleDriveDocumentLocation({
+        unit: "Secondary School",
+        name: "Budi Santoso",
+        category: "PHYSICAL_HEALTH",
+        mimeType: "image/png",
+      }),
+    ).toEqual({
+      folderName: "secondary-school",
+      fileName: "secondary-school_budi-santoso_physical-health.png",
+    });
   });
 });
 

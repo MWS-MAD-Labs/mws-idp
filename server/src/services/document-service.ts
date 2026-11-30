@@ -1,10 +1,13 @@
 import type { AuthIdentity } from "../lib/auth";
+import { lookupCentralEmployee } from "../lib/central-access";
 import {
   deleteDocumentObject,
   getDocumentObject,
   putDocumentObject,
-} from "../lib/minio";
+} from "../lib/document-storage";
+import { toCategorySlug } from "../lib/idp-contract";
 import { prisma } from "../lib/prisma";
+import type { IdpCategory } from "../generated/prisma/enums";
 
 const MAX_DOCUMENTS = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -13,6 +16,12 @@ const allowedMimeTypes = new Set([
   "image/png",
   "application/pdf",
 ]);
+
+const documentExtensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "application/pdf": "pdf",
+};
 
 export class DocumentValidationError extends Error {
   constructor(message: string) {
@@ -24,6 +33,34 @@ export class DocumentValidationError extends Error {
 function safeOriginalName(name: string): string {
   const normalized = name.replaceAll("\\", "/").split("/").at(-1)?.trim();
   return (normalized || "document").slice(0, 255);
+}
+
+export function documentNameSlug(value: string, fallback: string): string {
+  return (
+    value
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80) || fallback
+  );
+}
+
+export function googleDriveDocumentLocation(input: {
+  unit: string | null | undefined;
+  name: string | null | undefined;
+  category: IdpCategory;
+  mimeType: string;
+}) {
+  const unit = documentNameSlug(input.unit ?? "", "tanpa-unit");
+  const name = documentNameSlug(input.name ?? "", "pengguna");
+  const category = documentNameSlug(toCategorySlug(input.category), "lainnya");
+  const extension = documentExtensions[input.mimeType] ?? "bin";
+  return {
+    folderName: unit,
+    fileName: `${unit}_${name}_${category}.${extension}`,
+  };
 }
 
 async function hasExpectedSignature(file: File): Promise<boolean> {
@@ -44,7 +81,9 @@ export async function validateDocumentFiles(files: File[]): Promise<void> {
     throw new DocumentValidationError("Select at least one document");
   }
   if (files.length > MAX_DOCUMENTS) {
-    throw new DocumentValidationError("A maximum of 5 documents can be uploaded");
+    throw new DocumentValidationError(
+      "A maximum of 5 documents can be uploaded",
+    );
   }
   for (const file of files) {
     if (!allowedMimeTypes.has(file.type)) {
@@ -97,15 +136,20 @@ export async function uploadOwnDocuments(
   files: File[],
 ) {
   await validateDocumentFiles(files);
-  const entry = await prisma.idpEntry.findFirst({
-    where: ownerWhere(identity, entryId),
-    select: {
-      id: true,
-      category: true,
-      durationMinutes: true,
-      _count: { select: { documents: true } },
-    },
-  });
+  const [entry, employee] = await Promise.all([
+    prisma.idpEntry.findFirst({
+      where: ownerWhere(identity, entryId),
+      select: {
+        id: true,
+        category: true,
+        durationMinutes: true,
+        _count: { select: { documents: true } },
+      },
+    }),
+    identity.source === "employee"
+      ? lookupCentralEmployee(identity.personId)
+      : Promise.resolve(null),
+  ]);
   if (!entry) return null;
   if (entry._count.documents + files.length > MAX_DOCUMENTS) {
     throw new DocumentValidationError(
@@ -116,13 +160,19 @@ export async function uploadOwnDocuments(
   const uploaded: Array<{ storageKey: string; file: File }> = [];
   try {
     for (const file of files) {
-      const storageKey = [
+      const objectName = [
         identity.organizationId,
         identity.personId,
         entry.id,
         crypto.randomUUID(),
       ].join("/");
-      await putDocumentObject(storageKey, file);
+      const location = googleDriveDocumentLocation({
+        unit: employee?.unit,
+        name: employee?.full_name ?? identity.email.split("@")[0],
+        category: entry.category,
+        mimeType: file.type,
+      });
+      const storageKey = await putDocumentObject(objectName, file, location);
       uploaded.push({ storageKey, file });
     }
 
@@ -217,7 +267,9 @@ export async function deleteOwnDocument(
   try {
     await deleteDocumentObject(result);
   } catch {
-    console.warn(`[minio] Orphaned object after document deletion: ${result}`);
+    console.warn(
+      `[storage] Orphaned object after document deletion: ${result}`,
+    );
   }
   return true;
 }

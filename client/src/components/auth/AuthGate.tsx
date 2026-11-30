@@ -32,7 +32,7 @@ function StatusScreen({
             onClick={action}
             className="mt-5 min-h-11 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
-            Coba lagi
+            Try again
           </button>
         ) : null}
       </div>
@@ -50,7 +50,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       >
         <div className="flex items-center gap-3 text-sm font-medium text-stone-600">
           <span className="size-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700" />
-          Memeriksa akses Anda…
+          Checking your access…
         </div>
       </main>
     );
@@ -58,7 +58,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (auth.status !== "authenticated") {
     return (
       <StatusScreen
-        title={auth.status === "forbidden" ? "Akses belum tersedia" : "Sesi tidak tersedia"}
+        title={auth.status === "forbidden" ? "Access unavailable" : "Session unavailable"}
         message={auth.message}
         action={auth.status === "error" ? auth.retry : undefined}
       />

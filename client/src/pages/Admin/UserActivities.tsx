@@ -48,13 +48,13 @@ type StaffActivitiesResponse = {
 const PAGE_SIZE = 20;
 
 function durationLabel(minutes: number) {
-  if (minutes < 60) return `${minutes} menit`;
+  if (minutes < 60) return `${minutes} min`;
   const hours = minutes / 60;
-  return `${hours.toFixed(hours % 1 === 0 ? 0 : 1)} jam`;
+  return `${hours.toFixed(hours % 1 === 0 ? 0 : 1)} hr`;
 }
 
 function dateLabel(value: string) {
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Jakarta",
@@ -91,7 +91,7 @@ export default function UserActivities() {
         setErrorMessage(
           error instanceof Error
             ? error.message
-            : "Aktivitas staff tidak dapat dimuat.",
+            : "Could not load staff activity.",
         );
         setState("error");
       });
@@ -106,18 +106,18 @@ export default function UserActivities() {
             <UsersRound aria-hidden="true" className="size-6" />
           </span>
           <h1 className="mt-5 text-xl font-bold tracking-[-0.02em] text-brand-900">
-            Pilih staff terlebih dahulu
+            Select a staff member
           </h1>
           <p className="mt-2 text-sm leading-6 text-stone-600">
-            Buka daftar staff, lalu pilih tombol Lihat pada staff yang ingin
-            diperiksa aktivitas IDP-nya.
+            Open the staff directory and select View for the staff member whose
+            IDP activity you want to review.
           </p>
           <Link
             to="/staff"
             className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-            Buka daftar staff
+            Open staff directory
           </Link>
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function UserActivities() {
             className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-            Daftar staff
+            Staff directory
           </Link>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-start gap-4">
@@ -142,19 +142,19 @@ export default function UserActivities() {
               </span>
               <div className="min-w-0">
                 <h1 className="text-xl font-bold tracking-[-0.02em] text-brand-900 sm:text-2xl">
-                  {result?.employee.full_name ?? "Aktivitas staff"}
+                  {result?.employee.full_name ?? "Staff activity"}
                 </h1>
                 {result ? (
                   <p className="mt-1 text-sm leading-6 text-stone-600">
-                    {result.employee.email} · {result.employee.unit || "Unit belum ditentukan"} ·{" "}
-                    {result.employee.job_position || "Jabatan belum ditentukan"}
+                    {result.employee.email} · {result.employee.unit || "Unit not specified"} ·{" "}
+                    {result.employee.job_position || "Position not specified"}
                   </p>
                 ) : null}
               </div>
             </div>
             <div className="flex max-w-sm items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-5 text-amber-900">
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              Foto dan dokumen pendukung disembunyikan untuk menjaga privasi staff.
+              Photos and supporting documents are hidden to protect staff privacy.
             </div>
           </div>
         </header>
@@ -163,13 +163,13 @@ export default function UserActivities() {
           <div className="grid min-h-[360px] place-items-center px-6 text-center text-sm text-stone-600" aria-live="polite">
             <span>
               <LoaderCircle aria-hidden="true" className="mx-auto mb-3 size-5 animate-spin text-brand-700" />
-              Memuat aktivitas staff…
+              Loading staff activity…
             </span>
           </div>
         ) : state === "error" ? (
           <div className="grid min-h-[360px] place-items-center px-6 text-center">
             <div className="max-w-md">
-              <h2 className="font-semibold text-stone-950">Aktivitas gagal dimuat</h2>
+              <h2 className="font-semibold text-stone-950">Could not load staff activity</h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">{errorMessage}</p>
               <button
                 type="button"
@@ -180,7 +180,7 @@ export default function UserActivities() {
                 className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               >
                 <RefreshCcw aria-hidden="true" className="size-4" />
-                Coba lagi
+                Try again
               </button>
             </div>
           </div>
@@ -190,7 +190,7 @@ export default function UserActivities() {
               <table className="w-full min-w-[880px] border-collapse">
                 <thead>
                   <tr className="bg-brand-50">
-                    {["Tanggal", "Area pengembangan", "Aktivitas", "Durasi", "Dokumentasi"].map((column) => (
+                    {["Date", "Development area", "Activity", "Duration", "Supporting documents"].map((column) => (
                       <th key={column} scope="col" className="border-b border-brand-100 px-5 py-4 text-left text-xs font-semibold uppercase tracking-[0.06em] text-brand-900">
                         {column}
                       </th>
@@ -207,7 +207,7 @@ export default function UserActivities() {
                       <td className="border-b border-stone-100 px-5 py-4">
                         <span className="inline-flex items-center gap-2 text-sm font-medium text-stone-500">
                           <EyeOff aria-hidden="true" className="size-4" />
-                          Disembunyikan
+                          Hidden
                         </span>
                       </td>
                     </tr>
@@ -217,15 +217,15 @@ export default function UserActivities() {
             </div>
             <footer className="flex flex-col gap-3 border-t border-stone-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
               <p className="text-sm text-stone-600">
-                {result.paging.total} aktivitas · halaman {result.paging.page} dari {Math.max(result.paging.totalPages, 1)}
+                {result.paging.total} {result.paging.total === 1 ? "activity" : "activities"} · page {result.paging.page} of {Math.max(result.paging.totalPages, 1)}
               </p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => { setState("loading"); setPage((value) => Math.max(1, value - 1)); }} disabled={page <= 1} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-45">
                   <ChevronLeft aria-hidden="true" className="size-4" />
-                  Sebelumnya
+                  Previous
                 </button>
                 <button type="button" onClick={() => { setState("loading"); setPage((value) => value + 1); }} disabled={page >= result.paging.totalPages} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-45">
-                  Berikutnya
+                  Next
                   <ChevronRight aria-hidden="true" className="size-4" />
                 </button>
               </div>
@@ -235,8 +235,8 @@ export default function UserActivities() {
           <div className="grid min-h-[360px] place-items-center px-6 text-center">
             <div className="max-w-md">
               <Activity aria-hidden="true" className="mx-auto size-7 text-brand-700" />
-              <h2 className="mt-4 font-semibold text-stone-950">Belum ada aktivitas IDP</h2>
-              <p className="mt-2 text-sm leading-6 text-stone-600">Staff ini belum mencatat aktivitas pengembangan diri.</p>
+              <h2 className="mt-4 font-semibold text-stone-950">No IDP activity yet</h2>
+              <p className="mt-2 text-sm leading-6 text-stone-600">This staff member has not recorded any development activity.</p>
             </div>
           </div>
         )}

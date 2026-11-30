@@ -31,7 +31,7 @@ type StaffMember = {
     entryCount: number;
     durationMinutes: number;
     lastUpdatedAt: string | null;
-  };
+  } | null;
 };
 
 type StaffResponse = {
@@ -58,14 +58,14 @@ function initials(name: string) {
 }
 
 function formatDuration(minutes: number) {
-  if (minutes === 0) return "0 jam";
-  if (minutes < 60) return `${minutes} menit`;
-  return `${(minutes / 60).toFixed(1).replace(".0", "")} jam`;
+  if (minutes === 0) return "0 hr";
+  if (minutes < 60) return `${minutes} min`;
+  return `${(minutes / 60).toFixed(1).replace(".0", "")} hr`;
 }
 
 function formatDate(value: string | null) {
-  if (!value) return "Belum ada aktivitas";
-  return `Terakhir ${new Intl.DateTimeFormat("id-ID", {
+  if (!value) return "No activity yet";
+  return `Last updated ${new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -75,8 +75,8 @@ function formatDate(value: string | null) {
 
 function statusLabel(status: string) {
   const normalized = status.trim().toUpperCase();
-  if (normalized === "ACTIVE") return "Aktif";
-  if (normalized === "INACTIVE") return "Tidak aktif";
+  if (normalized === "ACTIVE") return "Active";
+  if (normalized === "INACTIVE") return "Inactive";
   return status.replaceAll("_", " ");
 }
 
@@ -84,7 +84,10 @@ export default function User() {
   const auth = useAuth();
   const ownUnit = auth.status === "authenticated" ? auth.session.unit : null;
   const canSeeAllUnits =
-    auth.status === "authenticated" && auth.session.role === "SUPER_ADMIN";
+    auth.status === "authenticated" && auth.session.canViewAllStaffUnits;
+  const canSeeAllActivities =
+    auth.status === "authenticated" &&
+    auth.session.canViewAllStaffActivities;
   const [seeAllUnits, setSeeAllUnits] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("ACTIVE");
   const [search, setSearch] = useState("");
@@ -135,7 +138,7 @@ export default function User() {
         setErrorMessage(
           error instanceof Error
             ? error.message
-            : "Daftar staff tidak dapat dimuat.",
+            : "Could not load the staff directory.",
         );
         setState("error");
       });
@@ -168,8 +171,8 @@ export default function User() {
   }
 
   const resultLabel = seeAllUnits
-    ? `${paging.total} staff dari semua unit`
-    : `${paging.total} staff di ${ownUnit ?? "unit Anda"}`;
+    ? `${paging.total} staff members across all units`
+    : `${paging.total} staff members in ${ownUnit ?? "your unit"}`;
 
   return (
     <div className="w-full p-4 sm:p-6 lg:p-8">
@@ -181,12 +184,14 @@ export default function User() {
             </span>
             <div className="min-w-0">
               <h1 className="text-xl font-bold tracking-[-0.02em] text-brand-900 sm:text-2xl">
-                Daftar staff
+                Staff Directory
               </h1>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-stone-600">
                 {canSeeAllUnits
-                  ? "Default menampilkan staff dari unit Anda. Aktifkan semua unit bila diperlukan."
-                  : "Menampilkan staff dari unit Anda sesuai akses admin."}
+                  ? canSeeAllActivities
+                    ? "You can view staff and IDP activity across all units."
+                    : "You can view staff across all units. IDP activity is limited to your unit."
+                  : "Showing staff in your unit based on your access."}
               </p>
             </div>
           </div>
@@ -196,7 +201,7 @@ export default function User() {
           <div className={`grid gap-4 ${canSeeAllUnits ? "lg:grid-cols-[minmax(240px,1.4fr)_minmax(190px,1fr)_minmax(160px,0.7fr)]" : "lg:grid-cols-[minmax(240px,1.4fr)_minmax(160px,0.7fr)]"}`}>
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-stone-800">
-                Cari staff
+                Search staff
               </span>
               <span className="relative block">
                 <Search
@@ -207,7 +212,7 @@ export default function User() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Nama, email, atau ID pegawai"
+                  placeholder="Name, email, or employee ID"
                   className="min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2 pl-10 pr-4 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
                 />
               </span>
@@ -216,7 +221,7 @@ export default function User() {
             {canSeeAllUnits ? (
             <fieldset>
               <legend className="mb-2 text-sm font-semibold text-stone-800">
-                Lingkup unit
+                Unit scope
               </legend>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-stone-300 bg-white px-3 py-2 transition-colors hover:bg-stone-50 focus-within:border-brand-600 focus-within:ring-3 focus-within:ring-brand-100">
                 <input
@@ -227,12 +232,12 @@ export default function User() {
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-stone-900">
-                    Lihat semua unit
+                    Show all units
                   </span>
                   <span className="block truncate text-xs text-stone-500">
                     {seeAllUnits
-                      ? "Semua unit aktif"
-                      : (ownUnit ?? "Unit belum tersedia")}
+                      ? "All units selected"
+                      : (ownUnit ?? "Unit not available")}
                   </span>
                 </span>
               </label>
@@ -250,8 +255,8 @@ export default function User() {
                   onChange={(event) => changeStatus(event.target.value)}
                   className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-sm text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
                 >
-                  <option value="ACTIVE">Aktif</option>
-                  <option value="INACTIVE">Tidak aktif</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
                 </select>
 
                 <ChevronDown
@@ -268,10 +273,10 @@ export default function User() {
           <div className="grid place-items-center px-6 py-20 text-center sm:py-24">
             <div className="max-w-md">
               <h2 className="text-base font-semibold text-stone-950">
-                Daftar staff gagal dimuat
+                Could not load the staff directory
               </h2>
               <p className="mt-2 text-sm leading-6 text-stone-600">
-                {errorMessage} Periksa koneksi ke Central, lalu coba lagi.
+                {errorMessage} Check the connection to Central, then try again.
               </p>
               <button
                 type="button"
@@ -279,7 +284,7 @@ export default function User() {
                 className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               >
                 <RefreshCcw aria-hidden="true" className="size-4" />
-                Coba lagi
+                Try again
               </button>
             </div>
           </div>
@@ -290,7 +295,7 @@ export default function User() {
                 className="text-sm font-medium text-stone-700"
                 aria-live="polite"
               >
-                {state === "loading" ? "Memuat daftar staff…" : resultLabel}
+                {state === "loading" ? "Loading staff directory…" : resultLabel}
               </p>
             </div>
 
@@ -301,11 +306,11 @@ export default function User() {
                     {[
                       "Staff",
                       "Unit",
-                      "Jabatan",
-                      "Kepegawaian",
-                      "Aktivitas IDP",
+                      "Position",
+                      "Employment",
+                      "IDP Activity",
                       "Status",
-                      "Aksi",
+                      "Actions",
                     ].map((column) => (
                       <th
                         key={column}
@@ -328,7 +333,7 @@ export default function User() {
                           aria-hidden="true"
                           className="mx-auto mb-3 size-5 animate-spin text-brand-700"
                         />
-                        Mengambil data staff dari Central…
+                        Loading staff data from Central…
                       </td>
                     </tr>
                   ) : staff.length === 0 ? (
@@ -341,7 +346,7 @@ export default function User() {
                           aria-hidden="true"
                           className="mx-auto mb-3 size-6 text-brand-700"
                         />
-                        Tidak ada staff yang cocok dengan filter ini.
+                        No staff members match these filters.
                       </td>
                     </tr>
                   ) : (
@@ -369,14 +374,14 @@ export default function User() {
                           </div>
                         </td>
                         <td className="border-b border-stone-100 px-5 py-4 text-sm font-medium text-stone-800 group-last:border-b-0">
-                          {member.unit || "Belum ditentukan"}
+                          {member.unit || "Not specified"}
                         </td>
                         <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                           <p className="text-sm font-medium text-stone-800">
-                            {member.job_position || "Belum ditentukan"}
+                            {member.job_position || "Not specified"}
                           </p>
                           <p className="mt-1 text-xs text-stone-500">
-                            {member.job_level || "Level belum ditentukan"}
+                            {member.job_level || "Level not specified"}
                           </p>
                         </td>
                         <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
@@ -385,13 +390,21 @@ export default function User() {
                           </p>
                         </td>
                         <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
-                          <p className="text-sm font-semibold tabular-nums text-stone-900">
-                            {member.idp.entryCount} aktivitas ·{" "}
-                            {formatDuration(member.idp.durationMinutes)}
-                          </p>
-                          <p className="mt-1 text-xs text-stone-500">
-                            {formatDate(member.idp.lastUpdatedAt)}
-                          </p>
+                          {member.idp ? (
+                            <>
+                              <p className="text-sm font-semibold tabular-nums text-stone-900">
+                                {member.idp.entryCount} {member.idp.entryCount === 1 ? "activity" : "activities"} ·{" "}
+                                {formatDuration(member.idp.durationMinutes)}
+                              </p>
+                              <p className="mt-1 text-xs text-stone-500">
+                                {formatDate(member.idp.lastUpdatedAt)}
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-sm font-medium text-stone-500">
+                              Restricted outside your unit
+                            </p>
+                          )}
                         </td>
                         <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                           <span
@@ -405,14 +418,20 @@ export default function User() {
                           </span>
                         </td>
                         <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
-                          <Link
-                            to={`/staff/activities/${encodeURIComponent(member.person_id)}`}
-                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-                            aria-label={`Lihat aktivitas ${member.full_name}`}
-                          >
-                            <Activity aria-hidden="true" className="size-4" />
-                            Lihat
-                          </Link>
+                          {member.idp ? (
+                            <Link
+                              to={`/staff/activities/${encodeURIComponent(member.person_id)}`}
+                              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                              aria-label={`View ${member.full_name}'s IDP activity`}
+                            >
+                              <Activity aria-hidden="true" className="size-4" />
+                              View
+                            </Link>
+                          ) : (
+                            <span className="text-sm font-medium text-stone-400">
+                              Unavailable
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))
@@ -423,11 +442,11 @@ export default function User() {
 
             <footer className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
               <p className="text-sm text-stone-600">
-                Halaman{" "}
+                Page{" "}
                 <span className="font-semibold text-stone-900">
                   {paging.page}
                 </span>{" "}
-                dari{" "}
+                of{" "}
                 <span className="font-semibold text-stone-900">
                   {Math.max(paging.totalPages, 1)}
                 </span>
@@ -440,7 +459,7 @@ export default function User() {
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <ChevronLeft aria-hidden="true" className="size-4" />
-                  Sebelumnya
+                  Previous
                 </button>
                 <button
                   type="button"
@@ -452,7 +471,7 @@ export default function User() {
                   }
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  Berikutnya
+                  Next
                   <ChevronRight aria-hidden="true" className="size-4" />
                 </button>
               </div>

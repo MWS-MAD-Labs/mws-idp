@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../lib/auth";
 import {
+  canAccessAllStaffActivities,
   canAccessAllStaffUnits,
-  canAccessStaffUnit,
+  canAccessStaffActivity,
   listCentralEmployees,
   lookupCentralEmployee,
   staffDirectoryUnitId,
@@ -44,7 +45,11 @@ adminRoutes.get(
   async (context) => {
     const identity = context.get("auth");
     const query = context.req.valid("query");
-    if (query.allUnits && !canAccessAllStaffUnits(identity.role)) {
+    const viewer = await lookupCentralEmployee(identity.personId);
+    const canViewAllActivities = canAccessAllStaffActivities(viewer);
+    const canViewAllDirectoryUnits =
+      canAccessAllStaffUnits(identity.role) || canViewAllActivities;
+    if (query.allUnits && !canViewAllDirectoryUnits) {
       return context.json(
         {
           error: {
@@ -55,10 +60,7 @@ adminRoutes.get(
         403,
       );
     }
-    const employee = query.allUnits
-      ? null
-      : await lookupCentralEmployee(identity.personId);
-    const unitId = staffDirectoryUnitId(employee, query.allUnits);
+    const unitId = staffDirectoryUnitId(viewer, query.allUnits);
     if (unitId === null) {
       return context.json(
         {
@@ -77,19 +79,24 @@ adminRoutes.get(
       status: query.status,
       unitId,
     });
+    const activityPersonIds = employees.data
+      .filter((employee) => canAccessStaffActivity(viewer, employee.unit_id))
+      .map((employee) => employee.person_id);
     const activity = await getActivitySummaryByPersonIds(
       identity.organizationId,
-      employees.data.map((employee) => employee.person_id),
+      activityPersonIds,
     );
 
     return context.json({
       data: employees.data.map((employee) => ({
         ...employee,
-        idp: activity.get(employee.person_id) ?? {
-          entryCount: 0,
-          durationMinutes: 0,
-          lastUpdatedAt: null,
-        },
+        idp: canAccessStaffActivity(viewer, employee.unit_id)
+          ? (activity.get(employee.person_id) ?? {
+              entryCount: 0,
+              durationMinutes: 0,
+              lastUpdatedAt: null,
+            })
+          : null,
       })),
       paging: {
         page: employees.paging.current_page,
@@ -111,9 +118,7 @@ adminRoutes.get(
     const personId = context.req.valid("param").personId;
     const [employee, viewer] = await Promise.all([
       lookupCentralEmployee(personId),
-      canAccessAllStaffUnits(identity.role)
-        ? Promise.resolve(null)
-        : lookupCentralEmployee(identity.personId),
+      lookupCentralEmployee(identity.personId),
     ]);
     if (!employee) {
       return context.json(
@@ -121,7 +126,7 @@ adminRoutes.get(
         404,
       );
     }
-    if (!canAccessAllStaffUnits(identity.role)) {
+    if (!canAccessAllStaffActivities(viewer)) {
       const viewerUnitId = staffDirectoryUnitId(viewer, false);
       if (!viewerUnitId) {
         return context.json(
@@ -134,7 +139,7 @@ adminRoutes.get(
           409,
         );
       }
-      if (!canAccessStaffUnit(identity.role, viewerUnitId, employee.unit_id)) {
+      if (!canAccessStaffActivity(viewer, employee.unit_id)) {
         return context.json(
           {
             error: {

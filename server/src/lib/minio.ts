@@ -1,5 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { envValue, requiredEnv } from "./env";
+import { StorageUnavailableError } from "./storage-error";
 
 type MinioConfig = {
   origin: string;
@@ -8,13 +9,6 @@ type MinioConfig = {
   bucket: string;
   region: string;
 };
-
-export class StorageUnavailableError extends Error {
-  constructor(message = "Document storage is temporarily unavailable") {
-    super(message);
-    this.name = "StorageUnavailableError";
-  }
-}
 
 let bucketPromise: Promise<void> | null = null;
 

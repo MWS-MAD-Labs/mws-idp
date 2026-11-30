@@ -11,7 +11,8 @@ Project adalah aplikasi CRUD Individual Development Program (IDP).
 - Backend: Bun, Hono, TypeScript.
 - Database: PostgreSQL, Prisma 7.
 - Authentication/authorization: MWS Central melalui `mws-central-auth`.
-- Object storage: MinIO/S3-compatible storage.
+- Object storage: Google Drive untuk upload baru, dengan kompatibilitas baca
+  dan hapus untuk dokumen MinIO lama.
 - Notifikasi frontend: `react-hot-toast`.
 - Warna UI utama: putih dengan burgundy sebagai brand color.
 - Layout harus memenuhi area aplikasi; jangan menambahkan pembatas
@@ -43,7 +44,7 @@ Port development:
 | MinIO API | `http://localhost:59000` |
 | MinIO console | `http://localhost:59001` |
 | Backend Hono | `http://localhost:48117` |
-| Frontend Vite | `http://localhost:5179` |
+| Frontend Vite | `http://localhost:5179/idp/` |
 
 PostgreSQL memakai port host `55432` karena PostgreSQL lama masih memakai
 `5432`. Data PostgreSQL lama tidak dihapus, tetapi belum dipindahkan ke volume
@@ -96,8 +97,8 @@ Supporting documents:
 - Maksimal 5 MB per file.
 - Format yang diterima: JPG, PNG, dan PDF.
 - Backend memeriksa MIME type dan magic/file signature.
-- Object key dibuat server dan tidak mengekspos nama file pengguna.
-- Storage key tidak dikirim dalam response API.
+- Nama file/object key dibuat server dan tidak mengekspos nama file pengguna.
+- Google Drive file ID maupun storage key tidak dikirim dalam response API.
 - Download selalu melewati backend dan permission check.
 - Supporting document hanya dapat dibuka oleh pemilik IDP. Admin/super admin
   dapat melihat isi aktivitas staff, tetapi metadata, URL, foto, dan dokumen
@@ -177,33 +178,34 @@ Route aktif pada `client/src/App.tsx`:
 
 | Route | Fungsi |
 | --- | --- |
-| `/` | Personal dashboard |
-| `/idp` | Daftar aktivitas IDP |
-| `/idp/input` | Membuat IDP |
-| `/idp/input/:id` | Melihat IDP |
-| `/idp/input/:id/edit` | Mengubah IDP |
-| `/staff` | Daftar staff untuk admin |
-| `/staff/activities` | Aktivitas staff |
-| `/staff/activities/:id` | Aktivitas staff tertentu |
-| `/logs` | Audit log untuk super admin |
+| `/idp/` | Personal dashboard |
+| `/idp/history` | Daftar aktivitas IDP |
+| `/idp/history/input` | Membuat IDP |
+| `/idp/history/input/:id` | Melihat IDP |
+| `/idp/history/input/:id/edit` | Mengubah IDP |
+| `/idp/staff` | Daftar staff untuk admin |
+| `/idp/staff/activities` | Aktivitas staff |
+| `/idp/staff/activities/:id` | Aktivitas staff tertentu |
+| `/idp/logs` | Audit log untuk super admin |
 
 Setelah create atau update IDP berhasil, frontend sekarang melakukan navigasi
-ke dashboard `/`, bukan ke `/idp`.
+ke dashboard `/idp/`, bukan ke daftar riwayat.
 
 ## 7. API yang sudah tersedia
 
 ### Session dan auth
 
-- `GET /auth/sso`
-- `GET /auth/hub`
-- `GET /auth/logout`
-- `GET /auth/session-config`
-- `GET /api/session`
+- `GET /idp/auth/sso`
+- `GET /idp/auth/hub`
+- `GET /idp/auth/logout`
+- `GET /idp/auth/session-config`
+- `GET /idp/api/session`
 
 Masa login mengikuti Hub selama 7 hari. Access cookie Hub tetap berumur pendek
 dan frontend melakukan refresh otomatis melalui endpoint Hub sebelum kedaluwarsa.
 Saat aplikasi dibuka dengan access cookie yang sudah habis tetapi refresh session
-masih aktif, frontend mencoba refresh sekali lalu memuat ulang `/api/session`.
+masih aktif, frontend mencoba refresh sekali lalu memuat ulang
+`/idp/api/session`.
 Login dicatat sekali per Hub session melalui event key unik agar refresh halaman
 atau refresh access token tidak membuat duplikasi log login.
 Penulisan audit login bersifat best-effort: kegagalan audit dilaporkan pada log
@@ -211,29 +213,29 @@ server tetapi tidak boleh menggagalkan response session/login.
 
 ### Personal dashboard
 
-- `GET /api/dashboard/me?period=&value=`
-- `GET /api/dashboard/periods?scope=me`
-- `GET /api/idp/dashboard` — endpoint lama, dipertahankan untuk kompatibilitas.
+- `GET /idp/api/dashboard/me?period=&value=`
+- `GET /idp/api/dashboard/periods?scope=me`
+- `GET /idp/api/idp/dashboard` — endpoint lama, dipertahankan untuk kompatibilitas.
 
 ### CRUD IDP
 
-- `GET /api/idp`
-- `POST /api/idp`
-- `GET /api/idp/:id`
-- `PATCH /api/idp/:id`
-- `DELETE /api/idp/:id`
+- `GET /idp/api/idp`
+- `POST /idp/api/idp`
+- `GET /idp/api/idp/:id`
+- `PATCH /idp/api/idp/:id`
+- `DELETE /idp/api/idp/:id`
 
 ### Supporting documents
 
-- `POST /api/idp/:id/documents`
-- `GET /api/idp/:id/documents/:documentId/download`
-- `DELETE /api/idp/:id/documents/:documentId`
+- `POST /idp/api/idp/:id/documents`
+- `GET /idp/api/idp/:id/documents/:documentId/download`
+- `DELETE /idp/api/idp/:id/documents/:documentId`
 
 ### Admin
 
-- `GET /api/admin/staff`
-- `GET /api/admin/staff/:personId/activities`
-- `GET /api/admin/audit-logs`
+- `GET /idp/api/admin/staff`
+- `GET /idp/api/admin/staff/:personId/activities`
+- `GET /idp/api/admin/audit-logs`
 
 ## 8. Dashboard dan rumus bisnis
 
@@ -304,14 +306,15 @@ tempat.
   pada halaman detail/edit IDP.
 - Daftar staff sudah membaca direktori Central, menampilkan unit/jabatan/status
   dan ringkasan IDP, serta mendukung pencarian, filter status, dan pagination.
-  `ADMIN` dibatasi ke unitnya sendiri berdasarkan session Central. Hanya
-  `SUPER_ADMIN` yang melihat checkbox `Lihat semua unit`. Backend menegakkan
-  aturan yang sama pada daftar maupun detail aktivitas sehingga scope tidak
-  dapat dibypass dari client.
-- Tombol `Lihat` pada daftar staff membuka `/staff/activities/:id`. Halaman
+  Scope direktori dan scope aktivitas dipisahkan: MADLABS serta Director dapat
+  melihat aktivitas semua unit; Head hanya melihat ringkasan/detail aktivitas
+  staff dengan `unit_id` yang sama, walaupun role-nya dapat membuka daftar semua
+  unit. Backend menegakkan aturan detail sehingga URL tidak dapat dibypass, dan
+  API daftar mengembalikan `idp: null` untuk unit yang aktivitasnya dibatasi.
+- Tombol `Lihat` pada daftar staff membuka `/idp/staff/activities/:id`. Halaman
   tersebut sudah aktif, memiliki pagination/loading/error/empty state, dan
   selalu menampilkan dokumentasi sebagai disembunyikan untuk privasi.
-- Halaman `/logs` sudah membaca audit log backend dan menampilkan login, CRUD
+- Halaman `/idp/logs` sudah membaca audit log backend dan menampilkan login, CRUD
   IDP, akses dokumen, serta akses admin ke aktivitas staff. Audit database
   mendukung system event tanpa `idpEntryId`, category, atau duration.
 - Dashboard personal memiliki:
@@ -356,7 +359,7 @@ Security lain yang aktif:
 - Secure headers.
 - Owner scoping berdasarkan session.
 - File content signature validation.
-- Private storage dan download melalui backend.
+- Private Google Drive/legacy MinIO storage dan download melalui backend.
 - Audit log untuk mutation dan akses dokumen.
 - Audit log untuk login (satu kali per Hub session) dan pembukaan aktivitas
   staff oleh admin/super admin.
@@ -399,9 +402,9 @@ Prioritas yang masih perlu dipertimbangkan:
    record dibuat.
 6. Pindahkan rate-limit storage ke Redis sebelum horizontal scaling.
 7. Ganti credential development MinIO dan PostgreSQL untuk deployment.
-8. Jika storage nanti dipindahkan ke Google Drive, buat interface
-   `DocumentStorage` dan simpan `storageProvider` serta provider object ID agar
-   dokumen lama MinIO dan dokumen baru Drive dapat hidup bersamaan.
+8. Verifikasi akses tulis service account ke Shared Drive pada environment yang
+   memiliki koneksi keluar ke Google API. Dokumen baru memakai key berawalan
+   `gdrive:`; dokumen lama tanpa prefix tetap diarahkan ke MinIO.
 
 ## 13. Aturan untuk AI berikutnya
 

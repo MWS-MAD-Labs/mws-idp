@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               status: "unauthenticated",
               session: null,
               message:
-                "Sesi 7 hari Anda telah berakhir. Buka aplikasi ini kembali melalui MWS Hub.",
+                "Your seven-day session has ended. Open this app again from MWS Hub.",
             });
             return;
           }
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 status: "unauthenticated",
                 session: null,
                 message:
-                  "Sesi 7 hari Anda telah berakhir. Buka aplikasi ini kembali melalui MWS Hub.",
+                  "Your seven-day session has ended. Open this app again from MWS Hub.",
               }),
           });
           return;
@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             status: "unauthenticated",
             session: null,
             message:
-              "Sesi 7 hari Anda telah berakhir. Buka aplikasi ini kembali melalui MWS Hub.",
+              "Your seven-day session has ended. Open this app again from MWS Hub.",
           });
           return;
         }
@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setState({
             status: "forbidden",
             session: null,
-            message: "Akun Anda belum memiliki akses ke aplikasi IDP.",
+            message: "Your account does not have access to the IDP app yet.",
           });
           return;
         }
@@ -115,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState({
           status: "error",
           session: null,
-          message: "Sesi tidak dapat diperiksa. Periksa koneksi Anda lalu coba lagi.",
+          message: "We could not verify your session. Check your connection and try again.",
         });
       }
     })();

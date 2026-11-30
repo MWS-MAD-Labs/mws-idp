@@ -1,9 +1,17 @@
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)
+export const appBasePath = import.meta.env.BASE_URL.replace(/\/+$/, "");
+
+const configuredApiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)
   ?.trim()
   .replace(/\/+$/, "");
 
+const apiBaseUrl = configuredApiBaseUrl
+  ? configuredApiBaseUrl.endsWith(appBasePath)
+    ? configuredApiBaseUrl
+    : `${configuredApiBaseUrl}${appBasePath}`
+  : appBasePath;
+
 export function backendUrl(path: `/api/${string}` | `/auth/${string}`) {
-  return `${apiBaseUrl ?? ""}${path}`;
+  return `${apiBaseUrl}${path}`;
 }
 
 export function apiUrl(path: `/api/${string}`) {
@@ -45,7 +53,7 @@ export async function apiRequest<T>(
       throw error;
     }
     throw new ApiError(
-      "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.",
+      "Could not connect to the server. Check your connection and try again.",
       0,
     );
   }
@@ -63,8 +71,8 @@ export async function apiRequest<T>(
         : undefined;
     throw new ApiError(
       response.status === 429
-        ? `Terlalu banyak permintaan. Coba lagi dalam ${validRetryAfter ?? 60} detik.`
-        : payload?.error?.message || "Permintaan tidak dapat diproses.",
+        ? `Too many requests. Try again in ${validRetryAfter ?? 60} seconds.`
+        : payload?.error?.message || "The request could not be completed.",
       response.status,
       payload?.error?.code,
       validRetryAfter,

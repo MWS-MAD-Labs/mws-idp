@@ -3,14 +3,14 @@ import app from "../app";
 
 describe("server middleware", () => {
   it("exposes the public health endpoint", async () => {
-    const response = await app.request("http://localhost/health");
+    const response = await app.request("http://localhost/idp/health");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ok" });
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   });
 
   it("exposes the Hub refresh address for the seven-day browser session", async () => {
-    const response = await app.request("http://localhost/auth/session-config");
+    const response = await app.request("http://localhost/idp/auth/session-config");
     expect(response.status).toBe(200);
     const payload = (await response.json()) as {
       data: { refreshUrl: string };
@@ -19,7 +19,7 @@ describe("server middleware", () => {
   });
 
   it("rejects an API request without a Hub session", async () => {
-    const response = await app.request("http://localhost/api/session");
+    const response = await app.request("http://localhost/idp/api/session");
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({
       error: {
@@ -30,7 +30,7 @@ describe("server middleware", () => {
   });
 
   it("rejects unsafe form requests from an untrusted origin", async () => {
-    const response = await app.request("http://localhost/api/session", {
+    const response = await app.request("http://localhost/idp/api/session", {
       method: "POST",
       headers: {
         "content-type": "text/plain",

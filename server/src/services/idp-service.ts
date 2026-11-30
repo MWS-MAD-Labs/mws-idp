@@ -12,7 +12,7 @@ import {
 import { toCategorySlug } from "../lib/idp-contract";
 import { prisma } from "../lib/prisma";
 import { IdpCategory } from "../generated/prisma/enums";
-import { deleteDocumentObject } from "../lib/minio";
+import { deleteDocumentObject } from "../lib/document-storage";
 
 type IdpInput = {
   category: IdpCategory;
@@ -229,7 +229,7 @@ export async function deleteOwnIdpEntry(identity: AuthIdentity, id: string) {
   if (!result) return false;
   const removed = await Promise.allSettled(result.map(deleteDocumentObject));
   if (removed.some((item) => item.status === "rejected")) {
-    console.warn("[minio] Some deleted IDP documents could not be removed");
+    console.warn("[storage] Some deleted IDP documents could not be removed");
   }
   return true;
 }

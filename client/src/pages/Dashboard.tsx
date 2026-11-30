@@ -112,7 +112,7 @@ export default function Dashboard() {
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Link
-              to="/idp"
+              to="/history"
               className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             >
               <ListChecks aria-hidden="true" className="size-4 shrink-0" />
@@ -120,7 +120,7 @@ export default function Dashboard() {
             </Link>
 
             <Link
-              to="/idp/input"
+              to="/history/input"
               className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             >
               <FilePlus2 aria-hidden="true" className="size-4 shrink-0" />
@@ -184,7 +184,7 @@ export default function Dashboard() {
                 Add an IDP activity to start tracking progress for this period.
               </p>
               <Link
-                to="/idp/input"
+                to="/history/input"
                 className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               >
                 Add IDP activity

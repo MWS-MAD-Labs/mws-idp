@@ -48,7 +48,7 @@ export default function IdpForm() {
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        toast.error(error instanceof Error ? error.message : "Data IDP gagal dimuat.");
+        toast.error(error instanceof Error ? error.message : "Could not load the IDP entry.");
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -59,13 +59,13 @@ export default function IdpForm() {
   function validate() {
     const next: FormErrors = {};
     const minutes = Number(durationMinutes);
-    if (!category) next.category = "Pilih area pengembangan.";
-    if (activity.trim().length < 3) next.activity = "Aktivitas minimal 3 karakter.";
+    if (!category) next.category = "Select a development area.";
+    if (activity.trim().length < 3) next.activity = "Enter at least 3 characters.";
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 525_600) {
-      next.duration = "Masukkan durasi dalam menit dengan angka lebih dari 0.";
+      next.duration = "Enter a duration greater than 0 minutes.";
     }
     if (documents.length + files.length > MAX_FILES) {
-      next.files = "Maksimal 5 dokumen untuk satu data IDP.";
+      next.files = "Each IDP entry can have up to 5 documents.";
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -79,14 +79,14 @@ export default function IdpForm() {
     );
     if (invalid) {
       const message = !allowedTypes.has(invalid.type)
-        ? `${invalid.name}: hanya file JPG, PNG, atau PDF.`
-        : `${invalid.name}: ukuran maksimal 5 MB.`;
+        ? `${invalid.name}: choose a JPG, PNG, or PDF file.`
+        : `${invalid.name}: the maximum file size is 5 MB.`;
       setErrors((current) => ({ ...current, files: message }));
       toast.error(message);
       return;
     }
     if (documents.length + files.length + next.length > MAX_FILES) {
-      const message = "Maksimal 5 dokumen untuk satu data IDP.";
+      const message = "Each IDP entry can have up to 5 documents.";
       setErrors((current) => ({ ...current, files: message }));
       toast.error(message);
       return;
@@ -113,7 +113,7 @@ export default function IdpForm() {
     if (isReadOnly || submitting || !validate() || !category) return;
     setSubmitting(true);
     const isUpdate = Boolean(recordId);
-    const toastId = toast.loading(isUpdate ? "Menyimpan perubahan…" : "Menyimpan data IDP…");
+    const toastId = toast.loading(isUpdate ? "Saving changes…" : "Saving IDP entry…");
     try {
       const payload = {
         category,
@@ -138,12 +138,12 @@ export default function IdpForm() {
       }
       await uploadFiles(id);
       toast.success(
-        isUpdate ? "Perubahan IDP berhasil disimpan." : "Data IDP berhasil ditambahkan.",
+        isUpdate ? "IDP changes saved." : "IDP entry added.",
         { id: toastId },
       );
       navigate("/");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Data IDP gagal disimpan.", {
+      toast.error(error instanceof Error ? error.message : "Could not save the IDP entry.", {
         id: toastId,
       });
     } finally {
@@ -159,9 +159,9 @@ export default function IdpForm() {
         method: "DELETE",
       });
       setDocuments((current) => current.filter((item) => item.id !== document.id));
-      toast.success("Dokumen berhasil dihapus.");
+      toast.success("Document deleted.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Dokumen gagal dihapus.");
+      toast.error(error instanceof Error ? error.message : "Could not delete the document.");
     } finally {
       setDeletingDocumentId(null);
     }
@@ -172,7 +172,7 @@ export default function IdpForm() {
       <div className="grid h-full place-items-center text-sm text-stone-600" aria-live="polite">
         <span className="flex items-center gap-3">
           <LoaderCircle className="size-4 animate-spin text-brand-700" />
-          Memuat data IDP…
+          Loading IDP entry…
         </span>
       </div>
     );
@@ -216,9 +216,9 @@ export default function IdpForm() {
 
         <section className="w-full p-5 sm:p-6 lg:p-8">
           <p className="text-base font-semibold leading-6 text-stone-900">4. Supporting documents</p>
-          <p className="mt-1 text-sm leading-6 text-stone-500">JPG, PNG, atau PDF. Maksimal 5 file, masing-masing 5 MB.</p>
+          <p className="mt-1 text-sm leading-6 text-stone-500">JPG, PNG, or PDF. Up to 5 files, 5 MB each.</p>
           {documents.length || files.length ? (
-            <ul className="mt-5 max-w-3xl divide-y divide-stone-100 rounded-xl border border-stone-200" aria-label="Dokumen pendukung">
+            <ul className="mt-5 max-w-3xl divide-y divide-stone-100 rounded-xl border border-stone-200" aria-label="Supporting documents">
               {documents.map((document) => (
                 <li key={document.id} className="flex min-w-0 items-center gap-3 px-4 py-3">
                   {document.mimeType.startsWith("image/") ? (
@@ -233,7 +233,7 @@ export default function IdpForm() {
                     <p className="mt-0.5 text-xs text-stone-500">{fileSize(document.sizeBytes)}</p>
                   </div>
                   {!isReadOnly ? (
-                    <button type="button" disabled={Boolean(deletingDocumentId)} onClick={() => void removeDocument(document)} className="grid size-9 shrink-0 place-items-center rounded-lg text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 disabled:opacity-50" aria-label={`Hapus ${document.originalName}`}>
+                    <button type="button" disabled={Boolean(deletingDocumentId)} onClick={() => void removeDocument(document)} className="grid size-9 shrink-0 place-items-center rounded-lg text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 disabled:opacity-50" aria-label={`Delete ${document.originalName}`}>
                       {deletingDocumentId === document.id ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
                     </button>
                   ) : null}
@@ -250,9 +250,9 @@ export default function IdpForm() {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-stone-900">{file.name}</p>
-                    <p className="mt-0.5 text-xs text-stone-500">{fileSize(file.size)} · siap diunggah</p>
+                    <p className="mt-0.5 text-xs text-stone-500">{fileSize(file.size)} · ready to upload</p>
                   </div>
-                  <button type="button" disabled={submitting} onClick={() => setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))} className="grid size-9 shrink-0 place-items-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 disabled:opacity-50" aria-label={`Batalkan ${file.name}`}><X className="size-4" /></button>
+                  <button type="button" disabled={submitting} onClick={() => setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))} className="grid size-9 shrink-0 place-items-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 disabled:opacity-50" aria-label={`Remove ${file.name} from upload`}><X className="size-4" /></button>
                 </li>
               ))}
             </ul>
@@ -268,12 +268,12 @@ export default function IdpForm() {
         </section>
 
         <div className="flex flex-wrap justify-end gap-3 bg-stone-50 px-5 py-4 sm:px-6 lg:px-8">
-          <Link to="/idp" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-300 bg-white px-5 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100">{isReadOnly ? "Kembali" : "Batal"}</Link>
-          {isReadOnly && recordId ? <Link to={`/idp/input/${recordId}/edit`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800">Edit IDP</Link> : null}
+          <Link to="/history" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-300 bg-white px-5 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100">{isReadOnly ? "Back" : "Cancel"}</Link>
+          {isReadOnly && recordId ? <Link to={`/history/input/${recordId}/edit`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800">Edit IDP</Link> : null}
           {!isReadOnly ? (
             <button type="submit" disabled={submitting} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-8 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
               {submitting ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
-              {submitting ? "Menyimpan…" : recordId ? "Simpan perubahan" : "Submit"}
+              {submitting ? "Saving…" : recordId ? "Save changes" : "Submit"}
             </button>
           ) : null}
         </div>

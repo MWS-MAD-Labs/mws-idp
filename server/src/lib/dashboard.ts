@@ -171,7 +171,7 @@ export function periodLabel(period: DashboardPeriod, value: string): string {
   const range = periodDateRange(period, value);
   if (period === "weekly") {
     const endInclusive = new Date(range.end.getTime() - 1);
-    const format = new Intl.DateTimeFormat("id-ID", {
+    const format = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Jakarta",
       day: "numeric",
       month: "short",
@@ -180,7 +180,7 @@ export function periodLabel(period: DashboardPeriod, value: string): string {
     return `${format.format(range.start)} – ${format.format(endInclusive)}`;
   }
   if (period === "monthly") {
-    return new Intl.DateTimeFormat("id-ID", {
+    return new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Jakarta",
       month: "long",
       year: "numeric",
@@ -189,7 +189,7 @@ export function periodLabel(period: DashboardPeriod, value: string): string {
   if (period === "semester") {
     return `${value.endsWith("S1") ? "Semester 1" : "Semester 2"} · ${value.slice(0, 9)}`;
   }
-  return `Tahun Akademik ${value}`;
+  return `Academic Year ${value}`;
 }
 
 export function dashboardStatus(

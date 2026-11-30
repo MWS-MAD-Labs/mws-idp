@@ -1,4 +1,27 @@
-# React + TypeScript + Vite
+# MWS IDP client
+
+Frontend berjalan di subpath `/idp` secara default. Build production akan
+menghasilkan URL asset seperti `/idp/assets/...`, dan React Router memakai
+`/idp` sebagai basename.
+
+Salin `.env.example` menjadi `.env` untuk development bila perlu. Konfigurasi:
+
+- `VITE_APP_BASE_PATH` menentukan subpath aplikasi, default `/idp`.
+- `VITE_API_BASE_URL` opsional untuk origin backend yang berbeda. Jangan
+  tambahkan `/api`; base path aplikasi akan ditambahkan otomatis.
+- `VITE_API_PROXY_TARGET` hanya dipakai Vite dev server.
+
+URL utama lokal adalah `http://localhost:5179/idp/`. Route publik production:
+
+- Dashboard: `https://app.millenniaws.sch.id/idp/`
+- History: `https://app.millenniaws.sch.id/idp/history`
+- API: `https://app.millenniaws.sch.id/idp/api/*`
+- SSO entry: `https://app.millenniaws.sch.id/idp/auth/sso`
+
+Reverse proxy wajib mengembalikan `index.html` untuk deep link frontend seperti
+`/idp/history`, tetapi meneruskan `/idp/api/*` dan `/idp/auth/*` ke backend.
+
+## Development template notes
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

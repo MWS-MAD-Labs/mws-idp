@@ -1,12 +1,12 @@
 import { categoryColors, type DashboardData } from "../../lib/dashboard";
 import { categoryLabel, categoryOptions } from "../../lib/idp";
 
-const numberFormat = new Intl.NumberFormat("id-ID", {
+const numberFormat = new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "short",
   year: "numeric",

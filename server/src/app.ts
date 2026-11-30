@@ -5,12 +5,14 @@ import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./lib/auth";
 import {
+  canAccessAllStaffActivities,
+  canAccessAllStaffUnits,
   CentralUnavailableError,
   lookupCentralEmployee,
   lookupCentralMeAvatar,
 } from "./lib/central-access";
-import { frontendOrigins } from "./lib/env";
-import { StorageUnavailableError } from "./lib/minio";
+import { StorageUnavailableError } from "./lib/document-storage";
+import { appBasePath, appPath, frontendOrigins } from "./lib/env";
 import { requireCentralAuth } from "./middleware/auth";
 import {
   apiRateLimit,
@@ -24,6 +26,7 @@ import { recordLoginAudit } from "./services/idp-service";
 
 const app = new Hono<AppEnv>();
 const allowedOrigins = frontendOrigins();
+const apiRoute = appPath("/api/*");
 
 app.use(
   "*",
@@ -33,7 +36,7 @@ app.use(
 );
 
 app.use(
-  "/api/*",
+  apiRoute,
   cors({
     origin: allowedOrigins,
     allowHeaders: ["Content-Type"],
@@ -44,22 +47,25 @@ app.use(
 );
 
 app.use(
-  "/api/*",
+  apiRoute,
   csrf({
     origin: allowedOrigins,
   }),
 );
 
 app.get("/health", (context) => context.json({ status: "ok" }));
+if (appBasePath()) {
+  app.get(appPath("/health"), (context) => context.json({ status: "ok" }));
+}
 
-app.route("/auth", authRoutes);
+app.route(appPath("/auth"), authRoutes);
 
-app.use("/api/*", requireCentralAuth);
-app.use("/api/*", apiRateLimit);
-app.use("/api/idp", idpMutationRateLimit);
-app.use("/api/idp/*", idpMutationRateLimit);
+app.use(apiRoute, requireCentralAuth);
+app.use(apiRoute, apiRateLimit);
+app.use(appPath("/api/idp"), idpMutationRateLimit);
+app.use(appPath("/api/idp/*"), idpMutationRateLimit);
 
-app.get("/api/session", async (context) => {
+app.get(appPath("/api/session"), async (context) => {
   const identity = context.get("auth");
   const [employee, avatarUrl] = await Promise.all([
     identity.source === "employee"
@@ -74,10 +80,15 @@ app.get("/api/session", async (context) => {
     data: {
       personId: identity.personId,
       organizationId: identity.organizationId,
+      full_name: employee?.full_name ?? null,
       email: identity.email,
       source: identity.source,
       unit: employee?.unit ?? null,
       unitId: employee?.unit_id ?? null,
+      canViewAllStaffUnits:
+        canAccessAllStaffUnits(identity.role) ||
+        canAccessAllStaffActivities(employee),
+      canViewAllStaffActivities: canAccessAllStaffActivities(employee),
       avatarUrl,
       role: identity.role,
       permissions: identity.permissions,
@@ -86,9 +97,9 @@ app.get("/api/session", async (context) => {
   });
 });
 
-app.route("/api/idp", idpRoutes);
-app.route("/api/dashboard", dashboardRoutes);
-app.route("/api/admin", adminRoutes);
+app.route(appPath("/api/idp"), idpRoutes);
+app.route(appPath("/api/dashboard"), dashboardRoutes);
+app.route(appPath("/api/admin"), adminRoutes);
 
 app.notFound((context) =>
   context.json(
