@@ -118,21 +118,20 @@ di database untuk tampilan dan nama file saat pengguna mengunduh dokumen.
 Workflow [GitHub Actions](../.github/workflows/ci-cd.yml) menjalankan validasi
 backend dan frontend secara paralel pada push ke `main` atau `staging`, lalu
 memvalidasi Compose dan membangun image Docker. Khusus branch `staging`, workflow
-kemudian menyinkronkan permission ke Central dan memanggil webhook Komodo setelah
-semua validasi berhasil. Deployment `main` belum diaktifkan.
+memanggil webhook Komodo setelah semua validasi berhasil. Deployment `main`
+belum diaktifkan.
 
-Simpan `CENTRAL_API_BASE_URL` sebagai variable serta `CENTRAL_API_TOKEN_STAGING`,
-`KOMODO_WEBHOOK_URL_STAGING`, dan `KOMODO_WEBHOOK_SECRET_STAGING` sebagai secret
-pada GitHub Environment `staging`. Jangan pasang trigger deploy langsung dari
-push ke stack yang sama karena deployment harus dimulai oleh job webhook setelah
-seluruh job sebelumnya berhasil.
+Simpan `KOMODO_WEBHOOK_URL_STAGING` dan `KOMODO_WEBHOOK_SECRET_STAGING` sebagai
+secret pada GitHub Environment `staging`. Jangan pasang trigger deploy langsung
+dari push ke stack yang sama karena deployment harus dimulai oleh job webhook
+setelah seluruh job sebelumnya berhasil.
 
 Untuk bootstrap pertama sebelum Central staging tersedia, ketiga environment
 `CENTRAL_API_BASE_URL`, `CENTRAL_API_TOKEN`, dan `CENTRAL_ORGANIZATION_ID` boleh
-dikosongkan. Workflow akan melewati sinkronisasi permission dengan warning dan
-tetap memanggil webhook Komodo. Healthcheck tetap tersedia, tetapi login dan API
-yang membutuhkan Central belum dapat dipakai. Isi konfigurasi Central lalu push
-ulang setelah Central staging aktif.
+dikosongkan. Healthcheck tetap tersedia, tetapi login dan API yang membutuhkan
+Central belum dapat dipakai. Setelah Central staging aktif, isi konfigurasi
+tersebut dan jalankan `bun run permissions:sync` dari terminal container Komodo
+atau panggil endpoint Central secara manual.
 
 `compose.yml` digunakan untuk dependency development lokal. Deployment Komo
 harus memakai `docker-compose.yml`, yang menjalankan PostgreSQL, backend Bun,

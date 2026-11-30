@@ -16,6 +16,13 @@ import {
 
 const [mode, ...flags] = process.argv.slice(2);
 
+type PermissionCheckResult = {
+  notRegistered: string[];
+  wouldDrop: string[];
+  unknownToCode: string[];
+  requiresDiffer: string[];
+};
+
 function client() {
   return new CentralDataClient({
     baseUrl: centralApiBase(),
@@ -64,7 +71,7 @@ async function check() {
     [...PERMISSION_MANIFEST],
     registered,
     usage,
-  );
+  ) as PermissionCheckResult;
   for (const [label, values] of Object.entries(result)) {
     if (values.length > 0) {
       console.warn(`[permissions] ${label}: ${values.join(", ")}`);

@@ -1,8 +1,5 @@
 import {
-  CentralApiError,
   CentralDataClient,
-  type ApplicationEntitlement,
-  type EmployeeProfile,
 } from "mws-central-auth/data-client";
 import {
   centralAccessCacheMs,
@@ -26,6 +23,48 @@ export class CentralUnavailableError extends Error {
   }
 }
 
+type ApplicationEntitlement = {
+  id: string;
+  person_id: string;
+  application_id: string;
+  organization_id: string;
+  role: string;
+  permissions: string[];
+  version: number;
+  is_active: boolean;
+  granted_at: string;
+  updated_at: string;
+};
+
+type EmployeeProfile = {
+  id: string;
+  person_id: string;
+  employee_id: string;
+  full_name: string;
+  nick_name: string;
+  birth_date: string;
+  email: string;
+  gender: string;
+  photo_url: string | null;
+  unit: string;
+  unit_id: string;
+  job_position: string;
+  job_level: string;
+  is_teaching_role: boolean;
+  status: string;
+  employment_type: string;
+};
+
+type EmployeeListResult = {
+  data: EmployeeProfile[];
+  paging: {
+    size: number;
+    current_page: number;
+    total_page: number;
+    total_item: number;
+  };
+};
+
 type CacheEntry = {
   entitlement: ApplicationEntitlement | null;
   expiresAt: number;
@@ -41,6 +80,14 @@ function client(): CentralDataClient {
     timeoutMs: centralRequestTimeoutMs(),
   });
   return centralClient;
+}
+
+function centralApiStatus(error: unknown): number {
+  if (typeof error !== "object" || error === null || !("status" in error)) {
+    return 0;
+  }
+  const status = (error as { status?: unknown }).status;
+  return typeof status === "number" ? status : 0;
 }
 
 function cacheKey(personId: string): string {
@@ -93,7 +140,7 @@ export async function lookupCentralEntitlement(
       application_id: centralApplicationId(),
     });
   } catch (error) {
-    const status = error instanceof CentralApiError ? error.status : 0;
+    const status = centralApiStatus(error);
     console.error(`[central-auth] Entitlement lookup failed (status ${status})`);
     throw new CentralUnavailableError();
   }
@@ -126,17 +173,17 @@ export async function listCentralEmployees(input: {
   q?: string;
   status?: string;
   unitId?: string;
-}) {
+}): Promise<EmployeeListResult> {
   try {
-    return await client().listEmployees({
+    return (await client().listEmployees({
       page: input.page,
       size: input.size,
       q: input.q,
       status: input.status,
       unit_id: input.unitId,
-    });
+    })) as EmployeeListResult;
   } catch (error) {
-    const status = error instanceof CentralApiError ? error.status : 0;
+    const status = centralApiStatus(error);
     console.error(`[central-auth] Employee list failed (status ${status})`);
     throw new CentralUnavailableError();
   }
@@ -187,12 +234,16 @@ export function canAccessStaffActivity(
   return Boolean(viewerUnitId && targetUnitId.trim() === viewerUnitId);
 }
 
-export async function lookupCentralEmployee(personId: string) {
+export async function lookupCentralEmployee(
+  personId: string,
+): Promise<EmployeeProfile | null> {
   try {
-    return await client().lookupEmployee({ person_id: personId });
+    return (await client().lookupEmployee({
+      person_id: personId,
+    })) as EmployeeProfile;
   } catch (error) {
-    if (error instanceof CentralApiError && error.status === 404) return null;
-    const status = error instanceof CentralApiError ? error.status : 0;
+    const status = centralApiStatus(error);
+    if (status === 404) return null;
     console.error(`[central-auth] Employee lookup failed (status ${status})`);
     throw new CentralUnavailableError();
   }
