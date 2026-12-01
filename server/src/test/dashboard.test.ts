@@ -1,12 +1,34 @@
 import { describe, expect, it } from "bun:test";
 import {
+  type AcademicCalendar,
   PERIOD_DIVISORS,
   YEARLY_TARGET_HOURS,
   academicYear,
   dashboardStatus,
   periodDateRange,
+  periodLabel,
   periodValueForDate,
 } from "../lib/dashboard";
+
+const centralCalendar: AcademicCalendar = {
+  academicYear: "2026/2027",
+  startDate: "2026-07-13",
+  endDate: "2027-06-25",
+  semesters: [
+    {
+      name: "Term 1",
+      position: 1,
+      startDate: "2026-07-13",
+      endDate: "2026-12-18",
+    },
+    {
+      name: "Term 2",
+      position: 2,
+      startDate: "2027-01-04",
+      endDate: "2027-06-25",
+    },
+  ],
+};
 
 describe("dashboard period helpers", () => {
   it("rolls the academic year over at July in Jakarta", () => {
@@ -41,6 +63,26 @@ describe("dashboard period helpers", () => {
     expect(periodValueForDate("monthly", date)).toBe("2026-11");
     expect(periodValueForDate("semester", date)).toBe("2026/2027-S1");
     expect(periodValueForDate("yearly", date)).toBe("2026/2027");
+  });
+
+  it("uses Central academic-year and semester dates when available", () => {
+    const calendars = [centralCalendar];
+    const yearly = periodDateRange("yearly", "2026/2027", calendars);
+    const semester = periodDateRange("semester", "2026/2027-S1", calendars);
+
+    expect(yearly.start.toISOString()).toBe("2026-07-12T17:00:00.000Z");
+    expect(yearly.end.toISOString()).toBe("2027-06-25T17:00:00.000Z");
+    expect(semester.start.toISOString()).toBe("2026-07-12T17:00:00.000Z");
+    expect(semester.end.toISOString()).toBe("2026-12-18T17:00:00.000Z");
+    expect(periodValueForDate("semester", new Date("2026-08-01T00:00:00Z"), calendars)).toBe("2026/2027-S1");
+    expect(periodValueForDate("semester", new Date("2027-01-01T00:00:00Z"), calendars)).toBe("2026/2027-S2");
+    expect(periodLabel("semester", "2026/2027-S1", calendars)).toBe("Term 1 · 2026/2027");
+  });
+
+  it("keeps historical periods available when Central only returns the active year", () => {
+    expect(
+      periodDateRange("yearly", "2025/2026", [centralCalendar]).start.toISOString(),
+    ).toBe("2025-06-30T17:00:00.000Z");
   });
 });
 

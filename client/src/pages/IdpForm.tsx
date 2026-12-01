@@ -7,7 +7,6 @@ import { apiRequest, apiUrl } from "../lib/api";
 import {
   categoryOptions,
   fileSize,
-  type AcademicYear,
   type IdpCategory,
   type IdpDocument,
   type IdpEntry,
@@ -16,8 +15,11 @@ import {
 
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_DURATION_MINUTES = 10_080;
+const LONG_DURATION_WARNING_MINUTES = 1_440;
+const minuteFormatter = new Intl.NumberFormat("id-ID");
 const allowedTypes = new Set(["image/jpeg", "image/png", "application/pdf"]);
-type FormErrors = Partial<Record<"category" | "academicYear" | "activity" | "duration" | "files", string>>;
+type FormErrors = Partial<Record<"category" | "activity" | "duration" | "files", string>>;
 
 export default function IdpForm() {
   const { id: routeId } = useParams();
@@ -31,9 +33,6 @@ export default function IdpForm() {
   const isEditRequest = Boolean(routeId) && location.pathname.endsWith("/edit");
   const [recordId, setRecordId] = useState(routeId);
   const [category, setCategory] = useState<IdpCategory | "">("");
-  const [academicYearId, setAcademicYearId] = useState("");
-  const [academicYearName, setAcademicYearName] = useState<string | null>(null);
-  const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
   const [activity, setActivity] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("");
   const [documents, setDocuments] = useState<IdpDocument[]>([]);
@@ -42,19 +41,11 @@ export default function IdpForm() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(Boolean(routeId));
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void apiRequest<{ data: AcademicYear[] }>("/api/idp/academic-years", {
-      signal: controller.signal,
-    })
-      .then(({ data }) => setAcademicYears(data))
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        toast.error(error instanceof Error ? error.message : "Could not load academic years.");
-      });
-    return () => controller.abort();
-  }, []);
+  const durationValue = Number(durationMinutes);
+  const formattedDuration = durationMinutes
+    ? minuteFormatter.format(durationValue)
+    : "";
+  const durationHours = Number((durationValue / 60).toFixed(1));
 
   useEffect(() => {
     if (!routeId) return;
@@ -64,8 +55,6 @@ export default function IdpForm() {
     })
       .then(({ data }) => {
         setCategory(data.category);
-        setAcademicYearId(data.academicYearId ?? "");
-        setAcademicYearName(data.academicYearName);
         setActivity(data.activity);
         setDurationMinutes(String(data.durationMinutes));
         setDocuments(data.documents);
@@ -85,10 +74,13 @@ export default function IdpForm() {
     const next: FormErrors = {};
     const minutes = Number(durationMinutes);
     if (!category) next.category = "Select a development area.";
-    if (!academicYearId) next.academicYear = "Select an academic year.";
     if (activity.trim().length < 3) next.activity = "Enter at least 3 characters.";
-    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 525_600) {
-      next.duration = "Enter a duration greater than 0 minutes.";
+    if (
+      !Number.isInteger(minutes) ||
+      minutes < 1 ||
+      minutes > MAX_DURATION_MINUTES
+    ) {
+      next.duration = "Enter a duration from 1 to 10.080 minutes.";
     }
     if (documents.length + files.length > MAX_FILES) {
       next.files = "Each IDP entry can have up to 5 documents.";
@@ -98,6 +90,12 @@ export default function IdpForm() {
     }
     setErrors(next);
     return Object.keys(next).length === 0;
+  }
+
+  function changeDuration(value: string) {
+    const digits = value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    setDurationMinutes(digits);
+    setErrors((current) => ({ ...current, duration: undefined }));
   }
 
   function addFiles(selected: FileList | null) {
@@ -157,7 +155,6 @@ export default function IdpForm() {
     try {
       const payload = {
         category,
-        academicYearId,
         activity: activity.trim(),
         durationMinutes: Number(durationMinutes),
       };
@@ -233,21 +230,7 @@ export default function IdpForm() {
         </section>
 
         <section className="w-full p-5 sm:p-6 lg:p-8">
-          <label htmlFor="academicYear" className="mb-5 block text-base font-semibold leading-6 text-stone-900">2. Academic year <span className="text-red-700" aria-hidden="true">*</span><span className="sr-only"> required</span></label>
-          {isReadOnly && !academicYearId ? (
-            <p className="text-sm text-stone-600">Not recorded for this legacy entry.</p>
-          ) : (
-            <select id="academicYear" name="academicYear" required disabled={isReadOnly || submitting || latestRequest?.status === "pending"} value={academicYearId} onChange={(event) => setAcademicYearId(event.target.value)} className="w-full max-w-sm rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-default disabled:bg-stone-50">
-              <option value="">Select academic year</option>
-              {academicYears.map((year) => <option key={year.academicYearId} value={year.academicYearId}>{year.academicYear}</option>)}
-              {academicYearId && !academicYears.some((year) => year.academicYearId === academicYearId) ? <option value={academicYearId}>{academicYearName ?? "Previously selected academic year"}</option> : null}
-            </select>
-          )}
-          {errors.academicYear ? <p className="mt-2 text-sm text-red-700">{errors.academicYear}</p> : null}
-        </section>
-
-        <section className="w-full p-5 sm:p-6 lg:p-8">
-          <label htmlFor="activities" className="mb-5 block text-base font-semibold leading-6 text-stone-900">3. Please state the activities you engaged in for this area. <span className="text-red-700" aria-hidden="true">*</span><span className="sr-only"> required</span></label>
+          <label htmlFor="activities" className="mb-5 block text-base font-semibold leading-6 text-stone-900">2. Please state the activities you engaged in for this area. <span className="text-red-700" aria-hidden="true">*</span><span className="sr-only"> required</span></label>
           <textarea id="activities" name="activities" rows={4} required maxLength={2000} disabled={isReadOnly || submitting || latestRequest?.status === "pending"} value={activity} onChange={(event) => setActivity(event.target.value)} placeholder="Enter your activities here" className="w-full max-w-3xl resize-y rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-default disabled:bg-stone-50" />
           <div className="mt-2 flex max-w-3xl justify-between gap-4 text-sm">
             <p className="text-red-700">{errors.activity}</p>
@@ -256,16 +239,26 @@ export default function IdpForm() {
         </section>
 
         <section className="w-full p-5 sm:p-6 lg:p-8">
-          <label htmlFor="timeSpent" className="mb-5 block text-base font-semibold leading-6 text-stone-900">4. Approximately how much time did you dedicate in minutes? <span className="text-red-700" aria-hidden="true">*</span><span className="sr-only"> required</span></label>
+          <label htmlFor="timeSpent" className="mb-5 block text-base font-semibold leading-6 text-stone-900">3. Approximately how much time did you dedicate in minutes? <span className="text-red-700" aria-hidden="true">*</span><span className="sr-only"> required</span></label>
           <div className="flex w-full max-w-sm overflow-hidden rounded-xl border border-stone-300 bg-white transition focus-within:border-brand-600 focus-within:ring-3 focus-within:ring-brand-100">
-            <input type="number" id="timeSpent" name="timeSpent" min="1" max="525600" required disabled={isReadOnly || submitting || latestRequest?.status === "pending"} value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} placeholder="0" className="min-w-0 flex-1 bg-transparent px-4 py-3 text-base text-stone-900 outline-none placeholder:text-stone-400 disabled:bg-stone-50" />
+            <input type="text" inputMode="numeric" id="timeSpent" name="timeSpent" required maxLength={6} disabled={isReadOnly || submitting || latestRequest?.status === "pending"} value={formattedDuration} onChange={(event) => changeDuration(event.target.value)} placeholder="0" aria-describedby="duration-help duration-warning duration-error" className="min-w-0 flex-1 bg-transparent px-4 py-3 text-base tabular-nums text-stone-900 outline-none placeholder:text-stone-400 disabled:bg-stone-50" />
             <span className="flex items-center whitespace-nowrap border-l border-brand-100 bg-brand-50 px-4 text-sm font-medium text-brand-900">minutes</span>
           </div>
-          {errors.duration ? <p className="mt-2 text-sm text-red-700">{errors.duration}</p> : null}
+          <p id="duration-help" className="mt-2 text-sm leading-6 text-stone-500">
+            {durationValue > 0
+              ? `${minuteFormatter.format(durationValue)} minutes ≈ ${durationHours.toLocaleString("id-ID")} hours. Maximum 10.080 minutes.`
+              : "Maximum 10.080 minutes (168 hours). Thousands are separated with a dot."}
+          </p>
+          {durationValue > LONG_DURATION_WARNING_MINUTES ? (
+            <p id="duration-warning" className="mt-2 max-w-xl rounded-lg bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950" role="status">
+              This is more than 24 hours. Double-check that the total is correct before submitting.
+            </p>
+          ) : null}
+          {errors.duration ? <p id="duration-error" className="mt-2 text-sm text-red-700">{errors.duration}</p> : null}
         </section>
 
         <section className="w-full p-5 sm:p-6 lg:p-8">
-          <p className="text-base font-semibold leading-6 text-stone-900">5. Supporting documents <span className="text-red-700" aria-hidden="true">*</span><span className="sr-only"> required</span></p>
+          <p className="text-base font-semibold leading-6 text-stone-900">4. Supporting documents <span className="text-red-700" aria-hidden="true">*</span><span className="sr-only"> required</span></p>
           <p className="mt-1 text-sm leading-6 text-stone-500">JPG, PNG, or PDF. Up to 5 files, 5 MB each.</p>
           {isEditRequest ? <p className="mt-2 text-sm leading-6 text-stone-600">Supporting documents stay attached to the submitted record and cannot be changed through an edit request.</p> : null}
           {documents.length || files.length ? (

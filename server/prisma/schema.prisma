@@ -58,8 +58,6 @@ model IdpEntry {
   centralOrganizationId String       @map("central_organization_id") @db.VarChar(191)
   centralPersonId       String       @map("central_person_id") @db.VarChar(191)
   category              IdpCategory
-  academicYearId        String?      @map("academic_year_id") @db.VarChar(191)
-  academicYearName      String?      @map("academic_year_name") @db.VarChar(100)
   activity              String       @db.Text
   durationMinutes       Int          @map("duration_minutes")
   documents             IdpDocument[]
@@ -83,8 +81,6 @@ model IdpChangeRequest {
   type                     IdpChangeRequestType
   status                   IdpChangeRequestStatus @default(PENDING)
   proposedCategory         IdpCategory?           @map("proposed_category")
-  proposedAcademicYearId   String?                @map("proposed_academic_year_id") @db.VarChar(191)
-  proposedAcademicYearName String?                @map("proposed_academic_year_name") @db.VarChar(100)
   proposedActivity         String?                @map("proposed_activity") @db.Text
   proposedDurationMinutes  Int?                   @map("proposed_duration_minutes")
   reviewedByPersonId       String?                @map("reviewed_by_person_id") @db.VarChar(191)

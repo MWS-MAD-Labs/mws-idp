@@ -10,7 +10,6 @@ import {
   canReviewIdpRequest,
   CentralUnavailableError,
   lookupCentralEmployee,
-  lookupCentralMeAvatar,
 } from "./lib/central-access";
 import { StorageUnavailableError } from "./lib/document-storage";
 import { appBasePath, appPath, frontendOrigins } from "./lib/env";
@@ -69,15 +68,12 @@ app.use(appPath("/api/idp/*"), idpMutationRateLimit);
 
 app.get(appPath("/api/session"), async (context) => {
   const identity = context.get("auth");
-  const [employee, avatarUrl] = await Promise.all([
-    identity.source === "employee"
-      ? lookupCentralEmployee(identity.personId)
-      : Promise.resolve(null),
-    lookupCentralMeAvatar(context.req.header("cookie") ?? null),
-    recordLoginAudit(identity).catch((error: unknown) => {
-      console.error("[audit] Failed to record login event", error);
-    }),
-  ]);
+  void recordLoginAudit(identity).catch((error: unknown) => {
+    console.error("[audit] Failed to record login event", error);
+  });
+  const employee = identity.source === "employee"
+    ? await lookupCentralEmployee(identity.personId)
+    : null;
   return context.json({
     data: {
       personId: identity.personId,
@@ -96,7 +92,7 @@ app.get(appPath("/api/session"), async (context) => {
         employee,
         employee?.unit_id ?? "",
       ),
-      avatarUrl,
+      avatarUrl: employee?.photo_url ?? null,
       role: identity.role,
       permissions: identity.permissions,
       expiresAt: identity.expiresAt,

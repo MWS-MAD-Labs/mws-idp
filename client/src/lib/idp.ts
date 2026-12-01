@@ -27,20 +27,11 @@ export type IdpChangeRequestSummary = {
   createdAt: string;
 };
 
-export type AcademicYear = {
-  academicYearId: string;
-  academicYear: string;
-  startDate: string;
-  endDate: string | null;
-};
-
 export type IdpEntry = {
   id: string;
   centralOrganizationId: string;
   centralPersonId: string;
   category: IdpCategory;
-  academicYearId: string | null;
-  academicYearName: string | null;
   activity: string;
   durationMinutes: number;
   documents: IdpDocument[];

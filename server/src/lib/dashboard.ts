@@ -10,6 +10,20 @@ export const DASHBOARD_PERIODS = [
 export type DashboardPeriod = (typeof DASHBOARD_PERIODS)[number];
 export type DashboardStatus = "green" | "yellow" | "red" | "none";
 
+export type AcademicCalendarSemester = {
+  name: string;
+  position: 1 | 2;
+  startDate: string;
+  endDate: string;
+};
+
+export type AcademicCalendar = {
+  academicYear: string;
+  startDate: string;
+  endDate: string;
+  semesters: AcademicCalendarSemester[];
+};
+
 export const YEARLY_TARGET_HOURS: Record<IdpCategory, number> = {
   CAREER: 200,
   PHYSICAL_HEALTH: 25,
@@ -80,6 +94,74 @@ function parseIsoDate(value: string): CalendarDate {
   return parsed;
 }
 
+function academicCalendarRange(startDate: string, endDate: string) {
+  const start = parseIsoDate(startDate);
+  const endInclusive = parseIsoDate(endDate);
+  return {
+    start: toInstant(start),
+    end: toInstant(shiftDays(endInclusive, 1)),
+  };
+}
+
+function academicCalendarForDate(
+  date: Date,
+  calendars: AcademicCalendar[],
+): AcademicCalendar | undefined {
+  return calendars.find((calendar) => {
+    const range = academicCalendarRange(calendar.startDate, calendar.endDate);
+    return range.start <= date && date < range.end;
+  });
+}
+
+function academicSemesterForDate(
+  date: Date,
+  calendar: AcademicCalendar,
+): AcademicCalendarSemester | undefined {
+  const sorted = [...calendar.semesters].sort(
+    (left, right) => left.startDate.localeCompare(right.startDate),
+  );
+  const current = sorted.find((semester) => {
+    const range = academicCalendarRange(semester.startDate, semester.endDate);
+    return range.start <= date && date < range.end;
+  });
+  if (current) return current;
+  return sorted.find(
+    (semester) =>
+      academicCalendarRange(semester.startDate, semester.endDate).start > date,
+  ) ?? sorted.at(-1);
+}
+
+function centralPeriodRange(
+  period: DashboardPeriod,
+  selectedValue: string,
+  calendars: AcademicCalendar[],
+): { start: Date; end: Date; value: string } | null {
+  if (period !== "yearly" && period !== "semester") return null;
+  const match = /^(\d{4}\/\d{4})(?:-S([12]))?$/.exec(selectedValue);
+  if (!match) return null;
+  const calendar = calendars.find((item) => item.academicYear === match[1]);
+  if (!calendar) return null;
+  if (period === "yearly" && !match[2]) {
+    return {
+      ...academicCalendarRange(calendar.startDate, calendar.endDate),
+      value: calendar.academicYear,
+    };
+  }
+  if (period === "semester" && match[2]) {
+    const position = Number(match[2]);
+    const semester = calendar.semesters.find(
+      (item) => item.position === position,
+    );
+    if (semester) {
+      return {
+        ...academicCalendarRange(semester.startDate, semester.endDate),
+        value: `${calendar.academicYear}-S${semester.position}`,
+      };
+    }
+  }
+  return null;
+}
+
 function mondayOf(value: CalendarDate): CalendarDate {
   const day = new Date(Date.UTC(value.year, value.month - 1, value.day)).getUTCDay();
   return shiftDays(value, -((day + 6) % 7));
@@ -94,14 +176,20 @@ export function academicYear(date: Date): string {
 export function periodValueForDate(
   period: DashboardPeriod,
   date: Date,
+  calendars: AcademicCalendar[] = [],
 ): string {
   const value = calendarDate(date);
   if (period === "weekly") return isoDate(mondayOf(value));
   if (period === "monthly") {
     return `${value.year}-${String(value.month).padStart(2, "0")}`;
   }
-  const year = academicYear(date);
+  const centralCalendar = academicCalendarForDate(date, calendars);
+  const year = centralCalendar?.academicYear ?? academicYear(date);
   if (period === "semester") {
+    if (centralCalendar) {
+      const centralSemester = academicSemesterForDate(date, centralCalendar);
+      if (centralSemester) return `${year}-S${centralSemester.position}`;
+    }
     return `${year}-S${value.month >= 7 ? 1 : 2}`;
   }
   return year;
@@ -109,10 +197,16 @@ export function periodValueForDate(
 
 export function periodDateRange(
   period: DashboardPeriod,
-  selectedValue = periodValueForDate(period, new Date()),
+  selectedValue?: string,
+  calendars: AcademicCalendar[] = [],
 ): { start: Date; end: Date; value: string } {
+  const value =
+    selectedValue ?? periodValueForDate(period, new Date(), calendars);
+  const centralRange = centralPeriodRange(period, value, calendars);
+  if (centralRange) return centralRange;
+
   if (period === "weekly") {
-    const startDate = mondayOf(parseIsoDate(selectedValue));
+    const startDate = mondayOf(parseIsoDate(value));
     return {
       start: toInstant(startDate),
       end: toInstant(shiftDays(startDate, 7)),
@@ -121,7 +215,7 @@ export function periodDateRange(
   }
 
   if (period === "monthly") {
-    const match = /^(\d{4})-(\d{2})$/.exec(selectedValue);
+    const match = /^(\d{4})-(\d{2})$/.exec(value);
     if (!match) throw new Error("Invalid monthly period");
     const year = Number(match[1]);
     const month = Number(match[2]);
@@ -136,7 +230,7 @@ export function periodDateRange(
     };
   }
 
-  const match = /^(\d{4})\/(\d{4})(?:-S([12]))?$/.exec(selectedValue);
+  const match = /^(\d{4})\/(\d{4})(?:-S([12]))?$/.exec(value);
   if (!match || Number(match[2]) !== Number(match[1]) + 1) {
     throw new Error(`Invalid ${period} period`);
   }
@@ -167,8 +261,12 @@ export function periodDateRange(
   };
 }
 
-export function periodLabel(period: DashboardPeriod, value: string): string {
-  const range = periodDateRange(period, value);
+export function periodLabel(
+  period: DashboardPeriod,
+  value: string,
+  calendars: AcademicCalendar[] = [],
+): string {
+  const range = periodDateRange(period, value, calendars);
   if (period === "weekly") {
     const endInclusive = new Date(range.end.getTime() - 1);
     const format = new Intl.DateTimeFormat("en-GB", {
@@ -187,7 +285,14 @@ export function periodLabel(period: DashboardPeriod, value: string): string {
     }).format(range.start);
   }
   if (period === "semester") {
-    return `${value.endsWith("S1") ? "Semester 1" : "Semester 2"} · ${value.slice(0, 9)}`;
+    const match = /^(\d{4}\/\d{4})-S([12])$/.exec(value);
+    const calendar = match
+      ? calendars.find((item) => item.academicYear === match[1])
+      : undefined;
+    const semester = match
+      ? calendar?.semesters.find((item) => item.position === Number(match[2]))
+      : undefined;
+    return `${semester?.name ?? (value.endsWith("S1") ? "Semester 1" : "Semester 2")} · ${value.slice(0, 9)}`;
   }
   return `Academic Year ${value}`;
 }

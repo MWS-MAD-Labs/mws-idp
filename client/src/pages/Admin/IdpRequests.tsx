@@ -17,7 +17,6 @@ type ReviewRequest = {
   type: IdpRequestType;
   status: IdpRequestStatus;
   proposedCategory: IdpCategory | null;
-  proposedAcademicYearName: string | null;
   proposedActivity: string | null;
   proposedDurationMinutes: number | null;
   reviewNote: string | null;
@@ -25,7 +24,6 @@ type ReviewRequest = {
   createdAt: string;
   idpEntry: {
     category: IdpCategory;
-    academicYearName: string | null;
     activity: string;
     durationMinutes: number;
   };
@@ -141,8 +139,8 @@ export default function IdpRequests() {
               <tr key={request.id} className="align-top group">
                 <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0"><p className="text-sm font-medium text-stone-900">{request.requesterName}</p><p className="mt-1 text-xs text-stone-500">{request.requesterEmail}</p></td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm capitalize text-stone-700 group-last:border-b-0">{request.type}</td>
-                <td className="max-w-xs border-b border-stone-100 px-5 py-4 text-sm leading-6 text-stone-700 group-last:border-b-0"><p className="font-medium text-stone-900">{categoryLabel(request.idpEntry.category)} · {request.idpEntry.academicYearName ?? "No academic year"}</p><p className="line-clamp-2">{request.idpEntry.activity}</p><p className="text-xs text-stone-500">{request.idpEntry.durationMinutes} minutes</p></td>
-                <td className="max-w-xs border-b border-stone-100 px-5 py-4 text-sm leading-6 text-stone-700 group-last:border-b-0">{request.type === "delete" ? <span className="font-medium text-red-700">Permanently delete this record</span> : <><p className="font-medium text-stone-900">{request.proposedCategory ? categoryLabel(request.proposedCategory) : "—"} · {request.proposedAcademicYearName ?? "—"}</p><p className="line-clamp-2">{request.proposedActivity}</p><p className="text-xs text-stone-500">{request.proposedDurationMinutes} minutes</p></>}</td>
+                <td className="max-w-xs border-b border-stone-100 px-5 py-4 text-sm leading-6 text-stone-700 group-last:border-b-0"><p className="font-medium text-stone-900">{categoryLabel(request.idpEntry.category)}</p><p className="line-clamp-2">{request.idpEntry.activity}</p><p className="text-xs text-stone-500">{request.idpEntry.durationMinutes} minutes</p></td>
+                <td className="max-w-xs border-b border-stone-100 px-5 py-4 text-sm leading-6 text-stone-700 group-last:border-b-0">{request.type === "delete" ? <span className="font-medium text-red-700">Permanently delete this record</span> : <><p className="font-medium text-stone-900">{request.proposedCategory ? categoryLabel(request.proposedCategory) : "—"}</p><p className="line-clamp-2">{request.proposedActivity}</p><p className="text-xs text-stone-500">{request.proposedDurationMinutes} minutes</p></>}</td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0"><span className="tabular-nums">{formatDate(request.expiresAt)}</span></td>
                 <td className="w-72 border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                   {status !== "pending" ? <p className="text-sm leading-6 text-stone-600">{request.reviewNote || `Request ${status}.`}</p> : reviewingId === request.id ? (

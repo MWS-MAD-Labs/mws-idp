@@ -11,6 +11,8 @@ import {
   refreshHubSession,
 } from "../lib/hub-session";
 
+const SESSION_BOOTSTRAP_TIMEOUT_MS = 15_000;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<AuthState>({
@@ -25,6 +27,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bootstrapSignal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(SESSION_BOOTSTRAP_TIMEOUT_MS),
+    ]);
     let stopKeepFresh = () => {};
 
     const requestSession = () =>
@@ -32,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: "include",
         headers: { Accept: "application/json" },
         cache: "no-store",
-        signal: controller.signal,
+        signal: bootstrapSignal,
       });
 
     void (async () => {
@@ -41,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           credentials: "include",
           headers: { Accept: "application/json" },
           cache: "no-store",
-          signal: controller.signal,
+          signal: bootstrapSignal,
         });
         if (!configResponse.ok) throw new Error("session_config_failed");
         const config = (await configResponse.json()) as {
@@ -52,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (response.status === 401) {
           const refreshResult = await refreshHubSession(
             config.data.refreshUrl,
-            controller.signal,
+            bootstrapSignal,
           );
           if (refreshResult === "refreshed") response = await requestSession();
           if (refreshResult === "ended") {
@@ -115,7 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState({
           status: "error",
           session: null,
-          message: "We could not verify your session. Check your connection and try again.",
+          message:
+            error instanceof DOMException && error.name === "TimeoutError"
+              ? "Session verification took too long. Please try again."
+              : "We could not verify your session. Check your connection and try again.",
         });
       }
     })();

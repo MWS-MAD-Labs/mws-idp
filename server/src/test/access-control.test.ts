@@ -209,19 +209,17 @@ describe("IDP business validation", () => {
     expect(
       idpInputSchema.parse({
         category: "physical-health",
-        academicYearId: "academic-year-2026",
         activity: "Morning run",
         durationMinutes: 30,
       }),
     ).toEqual({
       category: "PHYSICAL_HEALTH",
-      academicYearId: "academic-year-2026",
       activity: "Morning run",
       durationMinutes: 30,
     });
   });
 
-  it("rejects invalid duration, blank activity, and a missing academic year", () => {
+  it("rejects invalid duration and blank activity", () => {
     expect(
       idpInputSchema.safeParse({
         category: "career",
@@ -229,6 +227,20 @@ describe("IDP business validation", () => {
         durationMinutes: 0,
       }).success,
     ).toBe(false);
+    expect(
+      idpInputSchema.safeParse({
+        category: "career",
+        activity: "A valid activity",
+        durationMinutes: 10_081,
+      }).success,
+    ).toBe(false);
+    expect(
+      idpInputSchema.safeParse({
+        category: "career",
+        activity: "A valid activity",
+        durationMinutes: 10_080,
+      }).success,
+    ).toBe(true);
   });
 
   it("accepts valid document signatures and rejects spoofed content", async () => {

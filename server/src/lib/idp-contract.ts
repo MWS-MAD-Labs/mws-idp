@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { IdpCategory } from "../generated/prisma/enums";
 
+export const MAX_IDP_DURATION_MINUTES = 10_080;
+
 export const categoryValues = [
   "career",
   "physical-health",
@@ -22,9 +24,12 @@ export const categorySchema = z.enum(categoryValues).transform((value) => {
 
 export const idpInputSchema = z.object({
   category: categorySchema,
-  academicYearId: z.string().trim().min(1).max(191),
   activity: z.string().trim().min(3).max(2_000),
-  durationMinutes: z.number().int().positive().max(525_600),
+  durationMinutes: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_IDP_DURATION_MINUTES),
 });
 
 export const paginationSchema = z.object({

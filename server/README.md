@@ -85,7 +85,6 @@ aktif. Prefix `/idp` berasal dari `APP_BASE_PATH` dan dapat diganti bila perlu.
 - `GET /idp/api/dashboard/me?period=&value=`
 - `GET /idp/api/dashboard/periods?scope=me`
 - `GET /idp/api/idp/dashboard`
-- `GET /idp/api/idp/academic-years`
 - `GET /idp/api/idp`
 - `POST /idp/api/idp`
 - `GET /idp/api/idp/:id`
@@ -104,6 +103,13 @@ tidak dapat memilih owner data. Record yang sudah dikirim tidak dapat diubah ata
 dihapus langsung: user membuat request, lalu Head of Unit atau Unit Admin pada
 unit yang sama melakukan review. Request pending otomatis ditolak setelah tiga
 hari. Create, request, keputusan reviewer, dan expiry dicatat ke audit log.
+
+Academic year bukan bagian dari form atau record IDP. Dashboard mengambil
+academic year aktif beserta tanggal semester dari endpoint internal Central,
+memilih periode aktif secara otomatis, lalu memfilter IDP berdasarkan tanggal
+submission. Batas tanggal periode aktif mengikuti `start_date`/`end_date`
+Central; periode historis tetap diturunkan dari tanggal submission agar dapat
+dipakai oleh report personal maupun report Admin/Super Admin.
 
 Semua endpoint mutation IDP mewajibkan header `Idempotency-Key` berupa UUID.
 Hasil mutation disimpan bersama perubahan database dalam satu transaksi sehingga

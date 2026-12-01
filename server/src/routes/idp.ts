@@ -7,10 +7,6 @@ import {
   idpInputSchema,
   idpListQuerySchema,
 } from "../lib/idp-contract";
-import {
-  listCentralAcademicYears,
-  requireCentralAcademicYear,
-} from "../lib/academic-years";
 import { zValidator } from "../lib/validation";
 import { requirePermission } from "../middleware/permission";
 import { documentUploadRateLimit } from "../middleware/rate-limit";
@@ -34,14 +30,6 @@ import {
 import { parseIdempotencyKey } from "../lib/idempotency";
 
 const idpRoutes = new Hono<AppEnv>();
-
-idpRoutes.get(
-  "/academic-years",
-  requirePermission("idp.read"),
-  async (context) => {
-    return context.json({ data: await listCentralAcademicYears() });
-  },
-);
 
 idpRoutes.get(
   "/dashboard",
@@ -80,19 +68,9 @@ idpRoutes.post(
       );
     }
     const input = context.req.valid("json");
-    const academicYear = await requireCentralAcademicYear(input.academicYearId);
-    if (!academicYear) {
-      return context.json(
-        { error: { code: "invalid_academic_year", message: "Select an active academic year from Central" } },
-        422,
-      );
-    }
     const data = await createOwnIdpEntry(
       context.get("auth"),
-      {
-        ...input,
-        academicYearName: academicYear.academicYear,
-      },
+      input,
       idempotencyKey,
     );
     return context.json({ data }, 201);
@@ -226,17 +204,10 @@ idpRoutes.post(
         );
       }
       const input = context.req.valid("json");
-      const academicYear = await requireCentralAcademicYear(input.academicYearId);
-      if (!academicYear) {
-        return context.json(
-          { error: { code: "invalid_academic_year", message: "Select an active academic year from Central" } },
-          422,
-        );
-      }
       const data = await createEditRequest(
         context.get("auth"),
         context.req.valid("param").id,
-        { ...input, academicYearName: academicYear.academicYear },
+        input,
         idempotencyKey,
       );
       if (!data) {

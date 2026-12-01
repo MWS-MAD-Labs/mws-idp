@@ -21,7 +21,6 @@ type IdpListResponse = {
 const columns = [
   "Date",
   "Name",
-  "Academic year",
   "Development area",
   "Activity",
   "Duration",
@@ -107,7 +106,7 @@ export default function IdpTable() {
           Add IDP
         </Link>
       </div>
-      <table className="w-full min-w-[1240px] border-separate border-spacing-0 rounded-2xl border border-stone-200 bg-white">
+        <table className="w-full min-w-[1120px] border-separate border-spacing-0 rounded-2xl border border-stone-200 bg-white">
         <thead>
           <tr>
             {columns.map((column) => (
@@ -124,7 +123,7 @@ export default function IdpTable() {
           {loading ? (
             <tr>
               <td
-                colSpan={9}
+                colSpan={8}
                 className="px-5 py-24 text-center text-sm text-stone-600"
               >
                 <LoaderCircle className="mx-auto mb-3 size-5 animate-spin text-brand-700" />
@@ -134,7 +133,7 @@ export default function IdpTable() {
           ) : entries.length === 0 ? (
             <tr>
               <td
-                colSpan={9}
+                colSpan={8}
                 className="px-5 py-24 text-center text-sm text-stone-600"
               >
                 <FileText className="mx-auto mb-3 size-6 text-brand-700" />
@@ -149,9 +148,6 @@ export default function IdpTable() {
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm font-medium text-stone-900 group-last:border-b-0">
                   {session?.full_name ?? "User"}
-                </td>
-                <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
-                  {entry.academicYearName ?? "Not recorded"}
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
                   {categoryLabel(entry.category)}

@@ -1,10 +1,3 @@
--- Store the Central academic-year lookup selected for each IDP entry. These
--- columns remain nullable so existing production records can be preserved;
--- all new submissions are validated as required by the API.
-ALTER TABLE "idp_entries"
-  ADD COLUMN "academic_year_id" VARCHAR(191),
-  ADD COLUMN "academic_year_name" VARCHAR(100);
-
 CREATE TYPE "idp_change_request_type" AS ENUM ('EDIT', 'DELETE');
 CREATE TYPE "idp_change_request_status" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
 
@@ -28,8 +21,6 @@ CREATE TABLE "idp_change_requests" (
   "type" "idp_change_request_type" NOT NULL,
   "status" "idp_change_request_status" NOT NULL DEFAULT 'PENDING',
   "proposed_category" "idp_category",
-  "proposed_academic_year_id" VARCHAR(191),
-  "proposed_academic_year_name" VARCHAR(100),
   "proposed_activity" TEXT,
   "proposed_duration_minutes" INTEGER,
   "reviewed_by_person_id" VARCHAR(191),

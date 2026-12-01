@@ -18,11 +18,10 @@ import {
   isUniqueConstraintError,
   mutationReceiptData,
 } from "../lib/idempotency";
+import { listCentralAcademicYears } from "../lib/academic-years";
 
 type IdpInput = {
   category: IdpCategory;
-  academicYearId: string;
-  academicYearName: string;
   activity: string;
   durationMinutes: number;
 };
@@ -247,7 +246,15 @@ export async function getOwnDashboard(
   identity: AuthIdentity,
   input: { period: DashboardPeriod; value?: string } = { period: "yearly" },
 ) {
-  const selectedPeriod = periodDateRange(input.period, input.value);
+  const academicYears =
+    input.period === "yearly" || input.period === "semester"
+      ? await listCentralAcademicYears()
+      : [];
+  const selectedPeriod = periodDateRange(
+    input.period,
+    input.value,
+    academicYears,
+  );
   const rows = await prisma.idpEntry.groupBy({
     by: ["category"],
     where: {
@@ -287,7 +294,7 @@ export async function getOwnDashboard(
     period: {
       type: input.period,
       value: selectedPeriod.value,
-      label: periodLabel(input.period, selectedPeriod.value),
+      label: periodLabel(input.period, selectedPeriod.value, academicYears),
       start: selectedPeriod.start.toISOString(),
       end: selectedPeriod.end.toISOString(),
     },
@@ -295,30 +302,55 @@ export async function getOwnDashboard(
 }
 
 export async function getOwnDashboardPeriods(identity: AuthIdentity) {
-  const rows = await prisma.idpEntry.findMany({
-    where: ownerWhere(identity),
-    select: { createdAt: true },
-    distinct: ["createdAt"],
-  });
+  const [rows, academicYears] = await Promise.all([
+    prisma.idpEntry.findMany({
+      where: ownerWhere(identity),
+      select: { createdAt: true },
+      distinct: ["createdAt"],
+    }),
+    listCentralAcademicYears(),
+  ]);
   const now = new Date();
   const current = Object.fromEntries(
-    DASHBOARD_PERIODS.map((period) => [period, periodValueForDate(period, now)]),
+    DASHBOARD_PERIODS.map((period) => [
+      period,
+      periodValueForDate(period, now, academicYears),
+    ]),
   ) as Record<DashboardPeriod, string>;
+  const sortedAcademicYears = [...academicYears].sort(
+    (left, right) => right.startDate.localeCompare(left.startDate),
+  );
+  const activeAcademicYear = sortedAcademicYears.find((year) => {
+    const start = new Date(`${year.startDate}T00:00:00+07:00`);
+    const end = year.endDate
+      ? new Date(`${year.endDate}T23:59:59+07:00`)
+      : null;
+    return start <= now && (!end || now <= end);
+  }) ?? sortedAcademicYears[0];
+  if (activeAcademicYear) {
+    current.yearly = activeAcademicYear.academicYear;
+    current.semester = periodValueForDate("semester", now, academicYears);
+  }
   const options = Object.fromEntries(
     DASHBOARD_PERIODS.map((period) => {
       const values = new Set([
         current[period],
-        ...rows.map((row) => periodValueForDate(period, row.createdAt)),
+        ...rows.map((row) =>
+          periodValueForDate(period, row.createdAt, academicYears),
+        ),
       ]);
       return [
         period,
         [...values]
           .sort(
             (left, right) =>
-              periodDateRange(period, right).start.getTime() -
-              periodDateRange(period, left).start.getTime(),
+              periodDateRange(period, right, academicYears).start.getTime() -
+              periodDateRange(period, left, academicYears).start.getTime(),
           )
-          .map((value) => ({ value, label: periodLabel(period, value) })),
+          .map((value) => ({
+            value,
+            label: periodLabel(period, value, academicYears),
+          })),
       ];
     }),
   );

@@ -18,8 +18,6 @@ const REVIEW_WINDOW_MS = 3 * 24 * 60 * 60 * 1_000;
 
 type ProposedEdit = {
   category: IdpCategory;
-  academicYearId: string;
-  academicYearName: string;
   activity: string;
   durationMinutes: number;
 };
@@ -64,8 +62,6 @@ function serializeRequest(request: {
   type: "EDIT" | "DELETE";
   status: "PENDING" | "APPROVED" | "REJECTED";
   proposedCategory: IdpCategory | null;
-  proposedAcademicYearId: string | null;
-  proposedAcademicYearName: string | null;
   proposedActivity: string | null;
   proposedDurationMinutes: number | null;
   reviewedByPersonId: string | null;
@@ -76,8 +72,6 @@ function serializeRequest(request: {
   updatedAt: Date;
   idpEntry?: {
     category: IdpCategory;
-    academicYearId: string | null;
-    academicYearName: string | null;
     activity: string;
     durationMinutes: number;
   };
@@ -153,8 +147,6 @@ export async function createEditRequest(
           ...requestOwner,
           type: "EDIT",
           proposedCategory: input.category,
-          proposedAcademicYearId: input.academicYearId,
-          proposedAcademicYearName: input.academicYearName,
           proposedActivity: input.activity,
           proposedDurationMinutes: input.durationMinutes,
           expiresAt: new Date(Date.now() + REVIEW_WINDOW_MS),
@@ -293,8 +285,6 @@ export async function listReviewRequests(
         idpEntry: {
           select: {
             category: true,
-            academicYearId: true,
-            academicYearName: true,
             activity: true,
             durationMinutes: true,
           },
@@ -377,8 +367,6 @@ export async function reviewChangeRequest(
       if (approved && request.type === "EDIT") {
       if (
         !request.proposedCategory ||
-        !request.proposedAcademicYearId ||
-        !request.proposedAcademicYearName ||
         !request.proposedActivity ||
         !request.proposedDurationMinutes
       ) {
@@ -388,8 +376,6 @@ export async function reviewChangeRequest(
         where: { id: request.idpEntryId },
         data: {
           category: request.proposedCategory,
-          academicYearId: request.proposedAcademicYearId,
-          academicYearName: request.proposedAcademicYearName,
           activity: request.proposedActivity,
           durationMinutes: request.proposedDurationMinutes,
         },
