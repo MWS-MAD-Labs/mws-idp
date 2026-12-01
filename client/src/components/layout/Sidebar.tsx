@@ -21,8 +21,10 @@ function NavigationGroup({
 }) {
   const auth = useAuth();
   if (auth.status !== "authenticated") return null;
-  const visibleItems = items.filter((item) =>
-    hasPermission(auth.session.permissions, item.permission),
+  const visibleItems = items.filter(
+    (item) =>
+      hasPermission(auth.session.permissions, item.permission) &&
+      (!item.requiresReviewAccess || auth.session.canReviewIdpRequests),
   );
   if (visibleItems.length === 0) return null;
 

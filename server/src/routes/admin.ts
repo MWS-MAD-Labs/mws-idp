@@ -10,6 +10,9 @@ import {
   staffDirectoryUnitId,
 } from "../lib/central-access";
 import {
+  changeRequestListSchema,
+  changeRequestParamSchema,
+  changeRequestReviewSchema,
   idpListQuerySchema,
   paginationSchema,
   personParamSchema,
@@ -22,6 +25,13 @@ import {
   listEntriesForPerson,
   recordStaffActivitiesViewAudit,
 } from "../services/idp-service";
+import {
+  listReviewRequests,
+  RequestNoLongerPendingError,
+  ReviewForbiddenError,
+  reviewChangeRequest,
+} from "../services/idp-change-request-service";
+import { parseIdempotencyKey } from "../lib/idempotency";
 
 const adminRoutes = new Hono<AppEnv>();
 
@@ -37,6 +47,77 @@ const staffQuerySchema = paginationSchema.extend({
 const auditQuerySchema = paginationSchema.extend({
   personId: z.string().trim().min(1).max(191).optional(),
 });
+
+adminRoutes.get(
+  "/idp-requests",
+  requirePermission("idp.read"),
+  zValidator("query", changeRequestListSchema),
+  async (context) => {
+    try {
+      return context.json(
+        await listReviewRequests(
+          context.get("auth"),
+          context.req.valid("query"),
+        ),
+      );
+    } catch (error) {
+      if (error instanceof ReviewForbiddenError) {
+        return context.json(
+          { error: { code: "review_forbidden", message: error.message } },
+          403,
+        );
+      }
+      throw error;
+    }
+  },
+);
+
+adminRoutes.patch(
+  "/idp-requests/:requestId",
+  requirePermission("idp.read"),
+  zValidator("param", changeRequestParamSchema),
+  zValidator("json", changeRequestReviewSchema),
+  async (context) => {
+    try {
+      const idempotencyKey = parseIdempotencyKey(
+        context.req.header("Idempotency-Key"),
+      );
+      if (!idempotencyKey) {
+        return context.json(
+          { error: { code: "invalid_idempotency_key", message: "A UUID Idempotency-Key header is required" } },
+          400,
+        );
+      }
+      const data = await reviewChangeRequest(
+        context.get("auth"),
+        context.req.valid("param").requestId,
+        context.req.valid("json"),
+        idempotencyKey,
+      );
+      if (!data) {
+        return context.json(
+          { error: { code: "not_found", message: "Change request not found" } },
+          404,
+        );
+      }
+      return context.json({ data });
+    } catch (error) {
+      if (error instanceof ReviewForbiddenError) {
+        return context.json(
+          { error: { code: "review_forbidden", message: error.message } },
+          403,
+        );
+      }
+      if (error instanceof RequestNoLongerPendingError) {
+        return context.json(
+          { error: { code: "request_not_pending", message: error.message } },
+          409,
+        );
+      }
+      throw error;
+    }
+  },
+);
 
 adminRoutes.get(
   "/staff",

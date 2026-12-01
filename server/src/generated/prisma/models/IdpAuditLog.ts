@@ -475,24 +475,8 @@ export type IdpAuditLogSumOrderByAggregateInput = {
   durationMinutes?: Prisma.SortOrder
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type EnumIdpAuditActionFieldUpdateOperationsInput = {
   set?: $Enums.IdpAuditAction
-}
-
-export type NullableEnumIdpCategoryFieldUpdateOperationsInput = {
-  set?: $Enums.IdpCategory | null
-}
-
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
 }
 
 

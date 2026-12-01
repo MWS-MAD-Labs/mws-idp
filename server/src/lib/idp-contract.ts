@@ -22,14 +22,10 @@ export const categorySchema = z.enum(categoryValues).transform((value) => {
 
 export const idpInputSchema = z.object({
   category: categorySchema,
+  academicYearId: z.string().trim().min(1).max(191),
   activity: z.string().trim().min(3).max(2_000),
   durationMinutes: z.number().int().positive().max(525_600),
 });
-
-export const idpUpdateSchema = idpInputSchema.partial().refine(
-  (value) => Object.keys(value).length > 0,
-  { message: "At least one field must be provided" },
-);
 
 export const paginationSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
@@ -52,6 +48,29 @@ export const documentParamSchema = z.object({
 export const personParamSchema = z.object({
   personId: z.string().trim().min(1).max(191),
 });
+
+export const changeRequestParamSchema = z.object({
+  requestId: z.uuid(),
+});
+
+export const changeRequestListSchema = paginationSchema.extend({
+  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
+});
+
+export const changeRequestReviewSchema = z
+  .object({
+    decision: z.enum(["approved", "rejected"]),
+    note: z.string().trim().max(1_000).optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.decision === "rejected" && !value.note) {
+      context.addIssue({
+        code: "custom",
+        path: ["note"],
+        message: "A rejection reason is required",
+      });
+    }
+  });
 
 export function toCategorySlug(category: IdpCategory): (typeof categoryValues)[number] {
   const categories: Record<IdpCategory, (typeof categoryValues)[number]> = {

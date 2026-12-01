@@ -6,7 +6,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/auth";
@@ -21,12 +21,20 @@ type IdpListResponse = {
 const columns = [
   "Date",
   "Name",
+  "Academic year",
   "Development area",
   "Activity",
   "Duration",
   "Supporting documents",
+  "Request status",
   "Actions",
 ];
+
+const requestStatusClass = {
+  pending: "bg-amber-100 text-amber-900",
+  approved: "bg-emerald-100 text-emerald-900",
+  rejected: "bg-red-100 text-red-900",
+} as const;
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -40,7 +48,8 @@ export default function IdpTable() {
   const { session } = useAuth();
   const [entries, setEntries] = useState<IdpEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [requestingDeleteId, setRequestingDeleteId] = useState<string | null>(null);
+  const deleteKeysRef = useRef(new Map<string, string>());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,30 +63,36 @@ export default function IdpTable() {
         toast.error(
           error instanceof Error ? error.message : "Could not load IDP entries.",
         );
-      }, )
+      })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
   }, []);
 
-  async function deleteEntry(entry: IdpEntry) {
-    if (!window.confirm(`Delete “${entry.activity}”? This action cannot be undone.`)) return;
-    setDeletingId(entry.id);
-    const toastId = toast.loading("Deleting activity…");
+  async function requestDelete(entry: IdpEntry) {
+    if (!window.confirm(`Request deletion of “${entry.activity}”? It will remain available until the request is approved.`)) return;
+    setRequestingDeleteId(entry.id);
+    const toastId = toast.loading("Submitting delete request…");
     try {
-      await apiRequest<void>(`/api/idp/${entry.id}`, { method: "DELETE" });
-      setEntries((current) => current.filter((item) => item.id !== entry.id));
-      toast.success("Activity deleted.", { id: toastId });
+      const idempotencyKey =
+        deleteKeysRef.current.get(entry.id) ?? crypto.randomUUID();
+      deleteKeysRef.current.set(entry.id, idempotencyKey);
+      const result = await apiRequest<{ data: NonNullable<IdpEntry["latestRequest"]> }>(`/api/idp/${entry.id}/delete-request`, {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+      });
+      setEntries((current) => current.map((item) => item.id === entry.id ? { ...item, latestRequest: result.data } : item));
+      toast.success("Delete request submitted for review.", { id: toastId });
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not delete the activity.",
+        error instanceof Error ? error.message : "Could not submit the delete request.",
         {
           id: toastId,
         },
       );
     } finally {
-      setDeletingId(null);
+      setRequestingDeleteId(null);
     }
   }
 
@@ -92,7 +107,7 @@ export default function IdpTable() {
           Add IDP
         </Link>
       </div>
-      <table className="w-full min-w-[980px] border-separate border-spacing-0 rounded-2xl border border-stone-200 bg-white">
+      <table className="w-full min-w-[1240px] border-separate border-spacing-0 rounded-2xl border border-stone-200 bg-white">
         <thead>
           <tr>
             {columns.map((column) => (
@@ -109,7 +124,7 @@ export default function IdpTable() {
           {loading ? (
             <tr>
               <td
-                colSpan={7}
+                colSpan={9}
                 className="px-5 py-24 text-center text-sm text-stone-600"
               >
                 <LoaderCircle className="mx-auto mb-3 size-5 animate-spin text-brand-700" />
@@ -119,7 +134,7 @@ export default function IdpTable() {
           ) : entries.length === 0 ? (
             <tr>
               <td
-                colSpan={7}
+                colSpan={9}
                 className="px-5 py-24 text-center text-sm text-stone-600"
               >
                 <FileText className="mx-auto mb-3 size-6 text-brand-700" />
@@ -134,6 +149,9 @@ export default function IdpTable() {
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm font-medium text-stone-900 group-last:border-b-0">
                   {session?.full_name ?? "User"}
+                </td>
+                <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
+                  {entry.academicYearName ?? "Not recorded"}
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm text-stone-700 group-last:border-b-0">
                   {categoryLabel(entry.category)}
@@ -151,6 +169,13 @@ export default function IdpTable() {
                     ? `${entry.documents.length} ${entry.documents.length === 1 ? "document" : "documents"}`
                     : "None"}
                 </td>
+                <td className="border-b border-stone-100 px-5 py-4 text-sm group-last:border-b-0">
+                  {entry.latestRequest ? (
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${requestStatusClass[entry.latestRequest.status]}`} title={entry.latestRequest.reviewNote ?? undefined}>
+                      {entry.latestRequest.type} · {entry.latestRequest.status}
+                    </span>
+                  ) : <span className="text-stone-500">No request</span>}
+                </td>
                 <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                   <div className="flex items-center gap-1">
                     <Link
@@ -162,19 +187,21 @@ export default function IdpTable() {
                     </Link>
                     <Link
                       to={`/history/input/${entry.id}/edit`}
-                      aria-label={`Edit ${entry.activity}`}
-                      className="rounded-lg p-2 text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                      aria-label={`Request edit for ${entry.activity}`}
+                      aria-disabled={entry.latestRequest?.status === "pending"}
+                      onClick={(event) => { if (entry.latestRequest?.status === "pending") event.preventDefault(); }}
+                      className={`rounded-lg p-2 text-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${entry.latestRequest?.status === "pending" ? "pointer-events-none opacity-40" : "hover:bg-brand-50 hover:text-brand-900"}`}
                     >
                       <Pencil className="size-4" />
                     </Link>
                     <button
                       type="button"
-                      onClick={() => void deleteEntry(entry)}
-                      disabled={deletingId === entry.id}
-                      aria-label={`Delete ${entry.activity}`}
+                      onClick={() => void requestDelete(entry)}
+                      disabled={requestingDeleteId === entry.id || entry.latestRequest?.status === "pending"}
+                      aria-label={`Request deletion of ${entry.activity}`}
                       className="rounded-lg p-2 text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {deletingId === entry.id ? (
+                      {requestingDeleteId === entry.id ? (
                         <LoaderCircle className="size-4 animate-spin" />
                       ) : (
                         <Trash2 className="size-4" />

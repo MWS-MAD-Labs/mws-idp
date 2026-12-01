@@ -12,7 +12,6 @@ import {
 } from "../lib/access-control";
 import {
   idpInputSchema,
-  idpUpdateSchema,
 } from "../lib/idp-contract";
 import type { AppEnv, AuthIdentity } from "../lib/auth";
 import { requirePermission } from "../middleware/permission";
@@ -29,9 +28,11 @@ import {
   canAccessAllStaffActivities,
   canAccessAllStaffUnits,
   canAccessStaffActivity,
+  canReviewIdpRequest,
   staffDirectoryUnitId,
 } from "../lib/central-access";
 import { isGoogleDriveStorageKey } from "../lib/document-storage";
+import { parseIdempotencyKey } from "../lib/idempotency";
 
 const identity: AuthIdentity = {
   personId: "person-1",
@@ -139,6 +140,10 @@ describe("Central employee directory", () => {
     expect(canAccessStaffActivity(head, "unit-secondary")).toBe(true);
     expect(canAccessStaffActivity(head, "unit-primary")).toBe(false);
     expect(canAccessStaffActivity(null, "unit-primary")).toBe(false);
+    expect(canReviewIdpRequest("ADMIN", head, "unit-secondary")).toBe(true);
+    expect(canReviewIdpRequest("ADMIN", head, "unit-primary")).toBe(false);
+    expect(canReviewIdpRequest("USER", head, "unit-secondary")).toBe(true);
+    expect(canReviewIdpRequest("SUPER_ADMIN", null, "unit-primary")).toBe(true);
   });
 });
 
@@ -192,21 +197,31 @@ describe("permission middleware", () => {
 });
 
 describe("IDP business validation", () => {
+  it("accepts UUID idempotency keys and rejects missing or arbitrary values", () => {
+    expect(parseIdempotencyKey("550e8400-e29b-41d4-a716-446655440000")).toBe(
+      "550e8400-e29b-41d4-a716-446655440000",
+    );
+    expect(parseIdempotencyKey("repeat-me")).toBeNull();
+    expect(parseIdempotencyKey(undefined)).toBeNull();
+  });
+
   it("maps frontend categories to Prisma enum values", () => {
     expect(
       idpInputSchema.parse({
         category: "physical-health",
+        academicYearId: "academic-year-2026",
         activity: "Morning run",
         durationMinutes: 30,
       }),
     ).toEqual({
       category: "PHYSICAL_HEALTH",
+      academicYearId: "academic-year-2026",
       activity: "Morning run",
       durationMinutes: 30,
     });
   });
 
-  it("rejects invalid duration, blank activity, and empty updates", () => {
+  it("rejects invalid duration, blank activity, and a missing academic year", () => {
     expect(
       idpInputSchema.safeParse({
         category: "career",
@@ -214,7 +229,6 @@ describe("IDP business validation", () => {
         durationMinutes: 0,
       }).success,
     ).toBe(false);
-    expect(idpUpdateSchema.safeParse({}).success).toBe(false);
   });
 
   it("accepts valid document signatures and rejects spoofed content", async () => {

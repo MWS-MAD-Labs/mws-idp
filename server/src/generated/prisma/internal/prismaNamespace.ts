@@ -398,8 +398,10 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   IdpEntry: 'IdpEntry',
+  IdpChangeRequest: 'IdpChangeRequest',
   IdpDocument: 'IdpDocument',
-  IdpAuditLog: 'IdpAuditLog'
+  IdpAuditLog: 'IdpAuditLog',
+  IdpMutationReceipt: 'IdpMutationReceipt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -415,7 +417,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "idpEntry" | "idpDocument" | "idpAuditLog"
+    modelProps: "idpEntry" | "idpChangeRequest" | "idpDocument" | "idpAuditLog" | "idpMutationReceipt"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -490,6 +492,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.IdpEntryCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.IdpEntryCountAggregateOutputType> | number
+        }
+      }
+    }
+    IdpChangeRequest: {
+      payload: Prisma.$IdpChangeRequestPayload<ExtArgs>
+      fields: Prisma.IdpChangeRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IdpChangeRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IdpChangeRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.IdpChangeRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IdpChangeRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>
+        }
+        findMany: {
+          args: Prisma.IdpChangeRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>[]
+        }
+        create: {
+          args: Prisma.IdpChangeRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>
+        }
+        createMany: {
+          args: Prisma.IdpChangeRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IdpChangeRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.IdpChangeRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>
+        }
+        update: {
+          args: Prisma.IdpChangeRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.IdpChangeRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IdpChangeRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IdpChangeRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.IdpChangeRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpChangeRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.IdpChangeRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIdpChangeRequest>
+        }
+        groupBy: {
+          args: Prisma.IdpChangeRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IdpChangeRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IdpChangeRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IdpChangeRequestCountAggregateOutputType> | number
         }
       }
     }
@@ -641,6 +717,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    IdpMutationReceipt: {
+      payload: Prisma.$IdpMutationReceiptPayload<ExtArgs>
+      fields: Prisma.IdpMutationReceiptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IdpMutationReceiptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IdpMutationReceiptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>
+        }
+        findFirst: {
+          args: Prisma.IdpMutationReceiptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IdpMutationReceiptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>
+        }
+        findMany: {
+          args: Prisma.IdpMutationReceiptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>[]
+        }
+        create: {
+          args: Prisma.IdpMutationReceiptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>
+        }
+        createMany: {
+          args: Prisma.IdpMutationReceiptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IdpMutationReceiptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>[]
+        }
+        delete: {
+          args: Prisma.IdpMutationReceiptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>
+        }
+        update: {
+          args: Prisma.IdpMutationReceiptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>
+        }
+        deleteMany: {
+          args: Prisma.IdpMutationReceiptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IdpMutationReceiptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IdpMutationReceiptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>[]
+        }
+        upsert: {
+          args: Prisma.IdpMutationReceiptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdpMutationReceiptPayload>
+        }
+        aggregate: {
+          args: Prisma.IdpMutationReceiptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIdpMutationReceipt>
+        }
+        groupBy: {
+          args: Prisma.IdpMutationReceiptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IdpMutationReceiptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IdpMutationReceiptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IdpMutationReceiptCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -685,6 +835,8 @@ export const IdpEntryScalarFieldEnum = {
   centralOrganizationId: 'centralOrganizationId',
   centralPersonId: 'centralPersonId',
   category: 'category',
+  academicYearId: 'academicYearId',
+  academicYearName: 'academicYearName',
   activity: 'activity',
   durationMinutes: 'durationMinutes',
   createdAt: 'createdAt',
@@ -692,6 +844,32 @@ export const IdpEntryScalarFieldEnum = {
 } as const
 
 export type IdpEntryScalarFieldEnum = (typeof IdpEntryScalarFieldEnum)[keyof typeof IdpEntryScalarFieldEnum]
+
+
+export const IdpChangeRequestScalarFieldEnum = {
+  id: 'id',
+  idpEntryId: 'idpEntryId',
+  centralOrganizationId: 'centralOrganizationId',
+  requesterPersonId: 'requesterPersonId',
+  requesterName: 'requesterName',
+  requesterEmail: 'requesterEmail',
+  requesterUnitId: 'requesterUnitId',
+  type: 'type',
+  status: 'status',
+  proposedCategory: 'proposedCategory',
+  proposedAcademicYearId: 'proposedAcademicYearId',
+  proposedAcademicYearName: 'proposedAcademicYearName',
+  proposedActivity: 'proposedActivity',
+  proposedDurationMinutes: 'proposedDurationMinutes',
+  reviewedByPersonId: 'reviewedByPersonId',
+  reviewNote: 'reviewNote',
+  reviewedAt: 'reviewedAt',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IdpChangeRequestScalarFieldEnum = (typeof IdpChangeRequestScalarFieldEnum)[keyof typeof IdpChangeRequestScalarFieldEnum]
 
 
 export const IdpDocumentScalarFieldEnum = {
@@ -724,6 +902,19 @@ export const IdpAuditLogScalarFieldEnum = {
 export type IdpAuditLogScalarFieldEnum = (typeof IdpAuditLogScalarFieldEnum)[keyof typeof IdpAuditLogScalarFieldEnum]
 
 
+export const IdpMutationReceiptScalarFieldEnum = {
+  id: 'id',
+  centralOrganizationId: 'centralOrganizationId',
+  actorPersonId: 'actorPersonId',
+  idempotencyKey: 'idempotencyKey',
+  operation: 'operation',
+  response: 'response',
+  createdAt: 'createdAt'
+} as const
+
+export type IdpMutationReceiptScalarFieldEnum = (typeof IdpMutationReceiptScalarFieldEnum)[keyof typeof IdpMutationReceiptScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -740,12 +931,27 @@ export const NullableJsonNullValueInput = {
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 export const JsonNullValueFilter = {
@@ -755,14 +961,6 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 
@@ -824,6 +1022,34 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'IdpChangeRequestType'
+ */
+export type EnumIdpChangeRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IdpChangeRequestType'>
+    
+
+
+/**
+ * Reference to a field of type 'IdpChangeRequestType[]'
+ */
+export type ListEnumIdpChangeRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IdpChangeRequestType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'IdpChangeRequestStatus'
+ */
+export type EnumIdpChangeRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IdpChangeRequestStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'IdpChangeRequestStatus[]'
+ */
+export type ListEnumIdpChangeRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IdpChangeRequestStatus[]'>
     
 
 
@@ -1020,8 +1246,10 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   idpEntry?: Prisma.IdpEntryOmit
+  idpChangeRequest?: Prisma.IdpChangeRequestOmit
   idpDocument?: Prisma.IdpDocumentOmit
   idpAuditLog?: Prisma.IdpAuditLogOmit
+  idpMutationReceipt?: Prisma.IdpMutationReceiptOmit
 }
 
 /* Types for Logging */

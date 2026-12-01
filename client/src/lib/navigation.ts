@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  ClipboardCheck,
   History,
   LayoutDashboard,
   UsersRound,
@@ -12,6 +13,7 @@ export type NavigationItem = {
   permission: AppPermission;
   end?: boolean;
   icon: typeof LayoutDashboard;
+  requiresReviewAccess?: boolean;
 };
 
 export const personalNavigation: NavigationItem[] = [
@@ -32,6 +34,14 @@ export const personalNavigation: NavigationItem[] = [
 ];
 
 export const administrationNavigation: NavigationItem[] = [
+  {
+    label: "IDP Requests",
+    to: "/requests",
+    permission: "idp.read",
+    requiresReviewAccess: true,
+    end: true,
+    icon: ClipboardCheck,
+  },
   {
     label: "Staff Directory",
     to: "/staff",

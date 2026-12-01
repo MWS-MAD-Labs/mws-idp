@@ -26,8 +26,31 @@ enum IdpAuditAction {
   DELETE_DOCUMENT
   DOWNLOAD_DOCUMENT
   VIEW_STAFF_ACTIVITIES
+  REQUEST_EDIT
+  REQUEST_DELETE
+  APPROVE_EDIT
+  APPROVE_DELETE
+  REJECT_EDIT
+  REJECT_DELETE
+  EXPIRE_EDIT
+  EXPIRE_DELETE
 
   @@map("idp_audit_action")
+}
+
+enum IdpChangeRequestType {
+  EDIT
+  DELETE
+
+  @@map("idp_change_request_type")
+}
+
+enum IdpChangeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("idp_change_request_status")
 }
 
 model IdpEntry {
@@ -35,15 +58,48 @@ model IdpEntry {
   centralOrganizationId String       @map("central_organization_id") @db.VarChar(191)
   centralPersonId       String       @map("central_person_id") @db.VarChar(191)
   category              IdpCategory
+  academicYearId        String?      @map("academic_year_id") @db.VarChar(191)
+  academicYearName      String?      @map("academic_year_name") @db.VarChar(100)
   activity              String       @db.Text
   durationMinutes       Int          @map("duration_minutes")
   documents             IdpDocument[]
+  changeRequests        IdpChangeRequest[]
   createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([centralOrganizationId, centralPersonId, createdAt(sort: Desc)], map: "idp_entries_owner_created_at_idx")
   @@index([category], map: "idp_entries_category_idx")
   @@map("idp_entries")
+}
+
+model IdpChangeRequest {
+  id                       String                 @id @default(uuid()) @db.Uuid
+  idpEntryId               String                 @map("idp_entry_id") @db.Uuid
+  centralOrganizationId    String                 @map("central_organization_id") @db.VarChar(191)
+  requesterPersonId        String                 @map("requester_person_id") @db.VarChar(191)
+  requesterName            String                 @map("requester_name") @db.VarChar(255)
+  requesterEmail           String                 @map("requester_email") @db.VarChar(320)
+  requesterUnitId          String                 @map("requester_unit_id") @db.VarChar(191)
+  type                     IdpChangeRequestType
+  status                   IdpChangeRequestStatus @default(PENDING)
+  proposedCategory         IdpCategory?           @map("proposed_category")
+  proposedAcademicYearId   String?                @map("proposed_academic_year_id") @db.VarChar(191)
+  proposedAcademicYearName String?                @map("proposed_academic_year_name") @db.VarChar(100)
+  proposedActivity         String?                @map("proposed_activity") @db.Text
+  proposedDurationMinutes  Int?                   @map("proposed_duration_minutes")
+  reviewedByPersonId       String?                @map("reviewed_by_person_id") @db.VarChar(191)
+  reviewNote               String?                @map("review_note") @db.Text
+  reviewedAt               DateTime?              @map("reviewed_at") @db.Timestamptz(3)
+  expiresAt                DateTime               @map("expires_at") @db.Timestamptz(3)
+  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  idpEntry                 IdpEntry               @relation(fields: [idpEntryId], references: [id], onDelete: Cascade)
+
+  @@index([centralOrganizationId, requesterPersonId, createdAt(sort: Desc)], map: "idp_change_requests_owner_created_at_idx")
+  @@index([centralOrganizationId, requesterUnitId, status, createdAt(sort: Desc)], map: "idp_change_requests_review_queue_idx")
+  @@index([idpEntryId, createdAt(sort: Desc)], map: "idp_change_requests_entry_created_at_idx")
+  @@index([status, expiresAt], map: "idp_change_requests_status_expires_at_idx")
+  @@map("idp_change_requests")
 }
 
 model IdpDocument {
@@ -77,4 +133,18 @@ model IdpAuditLog {
   @@index([centralOrganizationId, subjectPersonId, createdAt(sort: Desc)], map: "idp_audit_logs_subject_created_at_idx")
   @@index([idpEntryId], map: "idp_audit_logs_entry_id_idx")
   @@map("idp_audit_logs")
+}
+
+model IdpMutationReceipt {
+  id                    String   @id @default(uuid()) @db.Uuid
+  centralOrganizationId String   @map("central_organization_id") @db.VarChar(191)
+  actorPersonId         String   @map("actor_person_id") @db.VarChar(191)
+  idempotencyKey        String   @map("idempotency_key") @db.VarChar(64)
+  operation             String   @db.VarChar(64)
+  response              Json
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([centralOrganizationId, actorPersonId, idempotencyKey], map: "idp_mutation_receipts_actor_key_key")
+  @@index([createdAt], map: "idp_mutation_receipts_created_at_idx")
+  @@map("idp_mutation_receipts")
 }

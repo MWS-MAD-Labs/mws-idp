@@ -17,7 +17,8 @@ Environment minimum:
 - `FRONTEND_URL` (origin frontend tanpa path, misalnya
   `https://app.millenniaws.sch.id`)
 - `CENTRAL_API_BASE_URL`
-- `CENTRAL_API_TOKEN`
+- `CENTRAL_API_TOKEN` (API client token dengan scope `classes:read` agar lookup
+  academic year dapat dibaca)
 - `CENTRAL_ORGANIZATION_ID`
 - `CENTRAL_APPLICATION_ID` (fallback: `HUB_SSO_APP_ID`, lalu `idp`)
 - `HUB_BASE_URL`
@@ -84,30 +85,39 @@ aktif. Prefix `/idp` berasal dari `APP_BASE_PATH` dan dapat diganti bila perlu.
 - `GET /idp/api/dashboard/me?period=&value=`
 - `GET /idp/api/dashboard/periods?scope=me`
 - `GET /idp/api/idp/dashboard`
+- `GET /idp/api/idp/academic-years`
 - `GET /idp/api/idp`
 - `POST /idp/api/idp`
 - `GET /idp/api/idp/:id`
-- `PATCH /idp/api/idp/:id`
-- `DELETE /idp/api/idp/:id`
+- `POST /idp/api/idp/:id/edit-request`
+- `POST /idp/api/idp/:id/delete-request`
 - `POST /idp/api/idp/:id/documents`
 - `GET /idp/api/idp/:id/documents/:documentId/download`
-- `DELETE /idp/api/idp/:id/documents/:documentId`
+- `GET /idp/api/admin/idp-requests?status=pending|approved|rejected`
+- `PATCH /idp/api/admin/idp-requests/:requestId`
 - `GET /idp/api/admin/staff`
 - `GET /idp/api/admin/staff/:personId/activities`
 - `GET /idp/api/admin/audit-logs`
 
-CRUD personal selalu mengambil organization/person ID dari session. Client tidak
-dapat memilih owner data. Create, update, dan delete dicatat ke audit log dalam
-transaksi database yang sama.
+Operasi personal selalu mengambil organization/person ID dari session. Client
+tidak dapat memilih owner data. Record yang sudah dikirim tidak dapat diubah atau
+dihapus langsung: user membuat request, lalu Head of Unit atau Unit Admin pada
+unit yang sama melakukan review. Request pending otomatis ditolak setelah tiga
+hari. Create, request, keputusan reviewer, dan expiry dicatat ke audit log.
+
+Semua endpoint mutation IDP mewajibkan header `Idempotency-Key` berupa UUID.
+Hasil mutation disimpan bersama perubahan database dalam satu transaksi sehingga
+retry dengan key yang sama mengembalikan hasil pertama tanpa menggandakan record,
+upload, audit log, atau keputusan reviewer. Receipt disimpan selama tujuh hari.
 
 Dokumen baru disimpan secara private pada folder Google Drive yang ditentukan
 oleh `GDRIVE_ID`. Untuk upload dengan service account, gunakan Shared Drive dan
 tambahkan email service account sebagai anggota dengan akses tulis. Format yang
 diizinkan adalah JPG, PNG, dan PDF, maksimal 5 file per IDP dan 5 MB per file.
 Nama file dibangkitkan server, isi file diperiksa menggunakan signature file,
-dan Google Drive file ID tidak pernah dikirim ke client. Dokumen MinIO lama
-tetap dapat dibaca dan dihapus berdasarkan format storage key yang sudah
-tersimpan.
+dan Google Drive file ID tidak pernah dikirim ke client. Dokumen pada record
+yang sudah dikirim bersifat read-only. Dokumen MinIO lama tetap dapat dibaca
+berdasarkan format storage key yang sudah tersimpan.
 
 Google Drive membuat folder unit secara otomatis di bawah `GDRIVE_ID`. Nama
 file menggunakan format slug `unit_nama_category.ext`; nama asli tetap disimpan
@@ -138,6 +148,11 @@ harus memakai `docker-compose.yml`, yang menjalankan PostgreSQL, backend Bun,
 dan frontend Nginx. Nginx melayani SPA pada `/idp`, meneruskan
 `/idp/api/*` serta `/idp/auth/*` tanpa menghapus prefix, dan tetap healthy saat
 backend sedang restart.
+
+Proxy memakai connect timeout 5 detik dan bounded upstream retry untuk error
+502/503/504. Browser memberi timeout 30 detik untuk request biasa dan 120 detik
+untuk upload. Retry yang aman dibatasi dua kali dengan exponential backoff dan
+jitter; mutation hanya di-retry ketika memiliki `Idempotency-Key`.
 
 Salin `docker-compose.env.example` menjadi `.env`, lalu isi seluruh credential.
 Simpan credential Google sebagai secret `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64`

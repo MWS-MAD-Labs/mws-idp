@@ -37,26 +37,97 @@ export class ApiError extends Error {
   }
 }
 
+type ApiRequestInit = RequestInit & {
+  timeoutMs?: number;
+  retries?: number;
+};
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_RETRIES = 2;
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+
+function retryDelay(attempt: number) {
+  const exponential = Math.min(3_000, 300 * 2 ** attempt);
+  return exponential + Math.floor(Math.random() * 250);
+}
+
+function waitForRetry(delayMs: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export async function apiRequest<T>(
   path: `/api/${string}`,
-  init?: RequestInit,
+  init: ApiRequestInit = {},
 ): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(apiUrl(path), {
-      credentials: "include",
-      ...init,
-      headers: { Accept: "application/json", ...init?.headers },
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw error;
+  const {
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    retries = DEFAULT_RETRIES,
+    ...requestInit
+  } = init;
+  const headers = new Headers(requestInit.headers);
+  headers.set("Accept", "application/json");
+  const method = (requestInit.method ?? "GET").toUpperCase();
+  const canRetry =
+    method === "GET" ||
+    method === "HEAD" ||
+    headers.has("Idempotency-Key");
+
+  async function attemptRequest(attempt: number): Promise<Response> {
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = requestInit.signal
+      ? AbortSignal.any([requestInit.signal, timeoutSignal])
+      : timeoutSignal;
+    try {
+      const response = await fetch(apiUrl(path), {
+        credentials: "include",
+        ...requestInit,
+        headers,
+        signal,
+      });
+      if (
+        canRetry &&
+        attempt < retries &&
+        RETRYABLE_STATUSES.has(response.status)
+      ) {
+        await response.body?.cancel();
+        await waitForRetry(retryDelay(attempt), requestInit.signal ?? undefined);
+        return attemptRequest(attempt + 1);
+      }
+      return response;
+    } catch (error) {
+      if (requestInit.signal?.aborted) throw error;
+      if (canRetry && attempt < retries) {
+        await waitForRetry(retryDelay(attempt), requestInit.signal ?? undefined);
+        return attemptRequest(attempt + 1);
+      }
+      if (timeoutSignal.aborted) {
+        throw new ApiError("The server took too long to respond. Try again.", 0);
+      }
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw error;
+      }
+      throw new ApiError(
+        "Could not connect to the server. Check your connection and try again.",
+        0,
+      );
     }
-    throw new ApiError(
-      "Could not connect to the server. Check your connection and try again.",
-      0,
-    );
   }
+
+  const response = await attemptRequest(0);
 
   if (response.status === 204) return undefined as T;
   const payload = (await response.json().catch(() => null)) as {

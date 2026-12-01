@@ -4,21 +4,31 @@ type KeepFreshOptions = {
   onEnded: () => void;
 };
 
-const RETRY_MS = 15_000;
+const RETRY_BASE_MS = 5_000;
+const RETRY_MAX_MS = 120_000;
 const MAX_RETRIES = 5;
 const REFRESH_SKEW_MS = 60_000;
+
+function retryDelay(retryNumber: number) {
+  const exponential = Math.min(
+    RETRY_MAX_MS,
+    RETRY_BASE_MS * 2 ** Math.max(0, retryNumber - 1),
+  );
+  return exponential + Math.floor(Math.random() * 1_000);
+}
 
 export async function refreshHubSession(
   refreshUrl: string,
   signal?: AbortSignal,
 ): Promise<"refreshed" | "ended" | "error"> {
   try {
+    const timeoutSignal = AbortSignal.timeout(15_000);
     const response = await fetch(refreshUrl, {
       method: "POST",
       credentials: "include",
       headers: { "X-Requested-With": "mws" },
       cache: "no-store",
-      signal,
+      signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     });
     if (response.status === 401) return "ended";
     return response.ok ? "refreshed" : "error";
@@ -54,6 +64,7 @@ export function keepHubSessionFresh({
         credentials: "include",
         headers: { "X-Requested-With": "mws" },
         cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
       });
       if (stopped) return;
       if (response.status === 401) {
@@ -71,8 +82,9 @@ export function keepHubSessionFresh({
       if (stopped) return;
       retries += 1;
       if (retries <= MAX_RETRIES) {
-        dueAt = Date.now() + RETRY_MS;
-        timer = window.setTimeout(() => void refresh(), RETRY_MS);
+        const delay = retryDelay(retries);
+        dueAt = Date.now() + delay;
+        timer = window.setTimeout(() => void refresh(), delay);
       }
     } finally {
       running = false;

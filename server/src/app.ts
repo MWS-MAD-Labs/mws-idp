@@ -7,6 +7,7 @@ import type { AppEnv } from "./lib/auth";
 import {
   canAccessAllStaffActivities,
   canAccessAllStaffUnits,
+  canReviewIdpRequest,
   CentralUnavailableError,
   lookupCentralEmployee,
   lookupCentralMeAvatar,
@@ -23,6 +24,7 @@ import authRoutes from "./routes/auth";
 import dashboardRoutes from "./routes/dashboard";
 import idpRoutes from "./routes/idp";
 import { recordLoginAudit } from "./services/idp-service";
+import { IdempotencyConflictError } from "./lib/idempotency";
 
 const app = new Hono<AppEnv>();
 const allowedOrigins = frontendOrigins();
@@ -39,7 +41,7 @@ app.use(
   apiRoute,
   cors({
     origin: allowedOrigins,
-    allowHeaders: ["Content-Type"],
+    allowHeaders: ["Content-Type", "Idempotency-Key"],
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     credentials: true,
     maxAge: 600,
@@ -89,6 +91,11 @@ app.get(appPath("/api/session"), async (context) => {
         canAccessAllStaffUnits(identity.role) ||
         canAccessAllStaffActivities(employee),
       canViewAllStaffActivities: canAccessAllStaffActivities(employee),
+      canReviewIdpRequests: canReviewIdpRequest(
+        identity.role,
+        employee,
+        employee?.unit_id ?? "",
+      ),
       avatarUrl,
       role: identity.role,
       permissions: identity.permissions,
@@ -132,6 +139,18 @@ app.onError((error, context) => {
         },
       },
       503,
+    );
+  }
+
+  if (error instanceof IdempotencyConflictError) {
+    return context.json(
+      {
+        error: {
+          code: "idempotency_conflict",
+          message: error.message,
+        },
+      },
+      409,
     );
   }
 

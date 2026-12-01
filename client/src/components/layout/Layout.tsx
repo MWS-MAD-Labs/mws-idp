@@ -15,7 +15,8 @@ export default function Layout({ children }: LayoutProps) {
   const mainRef = useRef<HTMLElement>(null);
   const hasSidebar =
     auth.status === "authenticated" &&
-    (hasPermission(auth.session.permissions, "staff.read") ||
+    (auth.session.canReviewIdpRequests ||
+      hasPermission(auth.session.permissions, "staff.read") ||
       hasPermission(auth.session.permissions, "audit.read"));
 
   useLayoutEffect(() => {

@@ -52,8 +52,10 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   IdpEntry: 'IdpEntry',
+  IdpChangeRequest: 'IdpChangeRequest',
   IdpDocument: 'IdpDocument',
-  IdpAuditLog: 'IdpAuditLog'
+  IdpAuditLog: 'IdpAuditLog',
+  IdpMutationReceipt: 'IdpMutationReceipt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -77,6 +79,8 @@ export const IdpEntryScalarFieldEnum = {
   centralOrganizationId: 'centralOrganizationId',
   centralPersonId: 'centralPersonId',
   category: 'category',
+  academicYearId: 'academicYearId',
+  academicYearName: 'academicYearName',
   activity: 'activity',
   durationMinutes: 'durationMinutes',
   createdAt: 'createdAt',
@@ -84,6 +88,32 @@ export const IdpEntryScalarFieldEnum = {
 } as const
 
 export type IdpEntryScalarFieldEnum = (typeof IdpEntryScalarFieldEnum)[keyof typeof IdpEntryScalarFieldEnum]
+
+
+export const IdpChangeRequestScalarFieldEnum = {
+  id: 'id',
+  idpEntryId: 'idpEntryId',
+  centralOrganizationId: 'centralOrganizationId',
+  requesterPersonId: 'requesterPersonId',
+  requesterName: 'requesterName',
+  requesterEmail: 'requesterEmail',
+  requesterUnitId: 'requesterUnitId',
+  type: 'type',
+  status: 'status',
+  proposedCategory: 'proposedCategory',
+  proposedAcademicYearId: 'proposedAcademicYearId',
+  proposedAcademicYearName: 'proposedAcademicYearName',
+  proposedActivity: 'proposedActivity',
+  proposedDurationMinutes: 'proposedDurationMinutes',
+  reviewedByPersonId: 'reviewedByPersonId',
+  reviewNote: 'reviewNote',
+  reviewedAt: 'reviewedAt',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IdpChangeRequestScalarFieldEnum = (typeof IdpChangeRequestScalarFieldEnum)[keyof typeof IdpChangeRequestScalarFieldEnum]
 
 
 export const IdpDocumentScalarFieldEnum = {
@@ -116,6 +146,19 @@ export const IdpAuditLogScalarFieldEnum = {
 export type IdpAuditLogScalarFieldEnum = (typeof IdpAuditLogScalarFieldEnum)[keyof typeof IdpAuditLogScalarFieldEnum]
 
 
+export const IdpMutationReceiptScalarFieldEnum = {
+  id: 'id',
+  centralOrganizationId: 'centralOrganizationId',
+  actorPersonId: 'actorPersonId',
+  idempotencyKey: 'idempotencyKey',
+  operation: 'operation',
+  response: 'response',
+  createdAt: 'createdAt'
+} as const
+
+export type IdpMutationReceiptScalarFieldEnum = (typeof IdpMutationReceiptScalarFieldEnum)[keyof typeof IdpMutationReceiptScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -132,12 +175,27 @@ export const NullableJsonNullValueInput = {
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 export const JsonNullValueFilter = {
@@ -147,12 +205,4 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

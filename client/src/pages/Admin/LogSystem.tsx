@@ -18,7 +18,15 @@ type AuditAction =
   | "UPLOAD_DOCUMENT"
   | "DELETE_DOCUMENT"
   | "DOWNLOAD_DOCUMENT"
-  | "VIEW_STAFF_ACTIVITIES";
+  | "VIEW_STAFF_ACTIVITIES"
+  | "REQUEST_EDIT"
+  | "REQUEST_DELETE"
+  | "APPROVE_EDIT"
+  | "APPROVE_DELETE"
+  | "REJECT_EDIT"
+  | "REJECT_DELETE"
+  | "EXPIRE_EDIT"
+  | "EXPIRE_DELETE";
 
 type AuditLog = {
   id: string;
@@ -53,6 +61,14 @@ const actionLabels: Record<AuditAction, string> = {
   DELETE_DOCUMENT: "Deleted document",
   DOWNLOAD_DOCUMENT: "Opened document",
   VIEW_STAFF_ACTIVITIES: "Viewed staff activity",
+  REQUEST_EDIT: "Requested IDP edit",
+  REQUEST_DELETE: "Requested IDP deletion",
+  APPROVE_EDIT: "Approved IDP edit",
+  APPROVE_DELETE: "Approved IDP deletion",
+  REJECT_EDIT: "Rejected IDP edit",
+  REJECT_DELETE: "Rejected IDP deletion",
+  EXPIRE_EDIT: "Edit request expired",
+  EXPIRE_DELETE: "Delete request expired",
 };
 
 function metadataText(log: AuditLog, key: string) {

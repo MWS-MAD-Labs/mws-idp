@@ -234,6 +234,26 @@ export function canAccessStaffActivity(
   return Boolean(viewerUnitId && targetUnitId.trim() === viewerUnitId);
 }
 
+export function canReviewIdpRequest(
+  role: AppRole,
+  viewer: Pick<EmployeeProfile, "unit_id" | "job_position" | "job_level"> | null,
+  requesterUnitId: string,
+): boolean {
+  if (role === "SUPER_ADMIN") return true;
+  const sameUnit = Boolean(
+    viewer?.unit_id.trim() &&
+      viewer.unit_id.trim() === requesterUnitId.trim(),
+  );
+  if (!sameUnit) return false;
+  const leadership = [viewer?.job_position ?? "", viewer?.job_level ?? ""].map(
+    normalizedStaffLabel,
+  );
+  const isHead = leadership.some((value) =>
+    /(^| )(head|kepala)( |$)/.test(value),
+  );
+  return role === "ADMIN" || isHead;
+}
+
 export async function lookupCentralEmployee(
   personId: string,
 ): Promise<EmployeeProfile | null> {

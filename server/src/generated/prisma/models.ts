@@ -9,6 +9,8 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/IdpEntry.ts'
+export type * from './models/IdpChangeRequest.ts'
 export type * from './models/IdpDocument.ts'
 export type * from './models/IdpAuditLog.ts'
+export type * from './models/IdpMutationReceipt.ts'
 export type * from './commonInputTypes.ts'

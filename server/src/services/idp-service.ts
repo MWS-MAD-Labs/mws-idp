@@ -12,10 +12,17 @@ import {
 import { toCategorySlug } from "../lib/idp-contract";
 import { prisma } from "../lib/prisma";
 import { IdpCategory } from "../generated/prisma/enums";
-import { deleteDocumentObject } from "../lib/document-storage";
+import { expirePendingIdpRequests } from "./idp-request-expiry";
+import {
+  findIdempotentResponse,
+  isUniqueConstraintError,
+  mutationReceiptData,
+} from "../lib/idempotency";
 
 type IdpInput = {
   category: IdpCategory;
+  academicYearId: string;
+  academicYearName: string;
   activity: string;
   durationMinutes: number;
 };
@@ -28,6 +35,10 @@ type ListInput = {
 
 const entryInclude = {
   documents: { orderBy: { uploadedAt: "asc" as const } },
+  changeRequests: {
+    orderBy: { createdAt: "desc" as const },
+    take: 1,
+  },
 } as const;
 
 function ownerWhere(identity: AuthIdentity) {
@@ -49,9 +60,24 @@ function serializeEntry<T extends {
     sizeBytes: number;
     uploadedAt: Date;
   }>;
+  changeRequests?: Array<{
+    id: string;
+    type: "EDIT" | "DELETE";
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    reviewNote: string | null;
+    reviewedAt: Date | null;
+    expiresAt: Date;
+    createdAt: Date;
+  }>;
 }>(entry: T, documentsHidden = false) {
+  const latestRequest = entry.changeRequests?.[0];
+  const {
+    changeRequests: _changeRequests,
+    documents: _documents,
+    ...entryFields
+  } = entry;
   return {
-    ...entry,
+    ...entryFields,
     category: toCategorySlug(entry.category),
     createdAt: entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
@@ -63,6 +89,17 @@ function serializeEntry<T extends {
       uploadedAt: document.uploadedAt.toISOString(),
       downloadUrl: `/api/idp/${entry.id}/documents/${document.id}/download`,
     })),
+    latestRequest: latestRequest
+      ? {
+          id: latestRequest.id,
+          type: latestRequest.type.toLowerCase(),
+          status: latestRequest.status.toLowerCase(),
+          reviewNote: latestRequest.reviewNote,
+          reviewedAt: latestRequest.reviewedAt?.toISOString() ?? null,
+          expiresAt: latestRequest.expiresAt.toISOString(),
+          createdAt: latestRequest.createdAt.toISOString(),
+        }
+      : null,
     ...(documentsHidden ? { documentsHidden: true } : {}),
   };
 }
@@ -71,6 +108,7 @@ export async function listOwnIdpEntries(
   identity: AuthIdentity,
   input: ListInput,
 ) {
+  await expirePendingIdpRequests();
   const where = {
     ...ownerWhere(identity),
     ...(input.category ? { category: input.category } : {}),
@@ -131,6 +169,7 @@ function paginatedEntries<T>(data: T[], total: number, input: ListInput) {
 }
 
 export async function getOwnIdpEntry(identity: AuthIdentity, id: string) {
+  await expirePendingIdpRequests();
   const entry = await prisma.idpEntry.findFirst({
     where: { id, ...ownerWhere(identity) },
     include: entryInclude,
@@ -141,97 +180,55 @@ export async function getOwnIdpEntry(identity: AuthIdentity, id: string) {
 export async function createOwnIdpEntry(
   identity: AuthIdentity,
   input: IdpInput,
+  idempotencyKey: string,
 ) {
-  const entry = await prisma.$transaction(async (transaction) => {
-    const created = await transaction.idpEntry.create({
-      data: { ...ownerWhere(identity), ...input },
-      include: entryInclude,
+  const operation = "CREATE_IDP";
+  const cached = await findIdempotentResponse<ReturnType<typeof serializeEntry>>(
+    identity,
+    idempotencyKey,
+    operation,
+  );
+  if (cached) return cached;
+  try {
+    return await prisma.$transaction(async (transaction) => {
+      const created = await transaction.idpEntry.create({
+        data: { ...ownerWhere(identity), ...input },
+        include: entryInclude,
+      });
+      await transaction.idpAuditLog.create({
+        data: {
+          centralOrganizationId: identity.organizationId,
+          actorPersonId: identity.personId,
+          subjectPersonId: identity.personId,
+          idpEntryId: created.id,
+          action: "CREATE",
+          category: created.category,
+          durationMinutes: created.durationMinutes,
+          metadata: auditIdentityMetadata(identity),
+        },
+      });
+      const response = serializeEntry(created);
+      await transaction.idpMutationReceipt.create({
+        data: mutationReceiptData(
+          identity,
+          idempotencyKey,
+          operation,
+          response,
+        ),
+      });
+      return response;
     });
-    await transaction.idpAuditLog.create({
-      data: {
-        centralOrganizationId: identity.organizationId,
-        actorPersonId: identity.personId,
-        subjectPersonId: identity.personId,
-        idpEntryId: created.id,
-        action: "CREATE",
-        category: created.category,
-        durationMinutes: created.durationMinutes,
-        metadata: auditIdentityMetadata(identity),
-      },
-    });
-    return created;
-  });
-  return serializeEntry(entry);
-}
-
-export async function updateOwnIdpEntry(
-  identity: AuthIdentity,
-  id: string,
-  input: Partial<IdpInput>,
-) {
-  const entry = await prisma.$transaction(async (transaction) => {
-    const existing = await transaction.idpEntry.findFirst({
-      where: { id, ...ownerWhere(identity) },
-      select: { id: true },
-    });
-    if (!existing) return null;
-
-    const updated = await transaction.idpEntry.update({
-      where: { id: existing.id },
-      data: input,
-      include: entryInclude,
-    });
-    await transaction.idpAuditLog.create({
-      data: {
-        centralOrganizationId: identity.organizationId,
-        actorPersonId: identity.personId,
-        subjectPersonId: identity.personId,
-        idpEntryId: updated.id,
-        action: "UPDATE",
-        category: updated.category,
-        durationMinutes: updated.durationMinutes,
-        metadata: auditIdentityMetadata(identity),
-      },
-    });
-    return updated;
-  });
-  return entry ? serializeEntry(entry) : null;
-}
-
-export async function deleteOwnIdpEntry(identity: AuthIdentity, id: string) {
-  const result = await prisma.$transaction(async (transaction) => {
-    const existing = await transaction.idpEntry.findFirst({
-      where: { id, ...ownerWhere(identity) },
-      select: {
-        id: true,
-        category: true,
-        durationMinutes: true,
-        documents: { select: { storageKey: true } },
-      },
-    });
-    if (!existing) return null;
-
-    await transaction.idpEntry.delete({ where: { id: existing.id } });
-    await transaction.idpAuditLog.create({
-      data: {
-        centralOrganizationId: identity.organizationId,
-        actorPersonId: identity.personId,
-        subjectPersonId: identity.personId,
-        idpEntryId: existing.id,
-        action: "DELETE",
-        category: existing.category,
-        durationMinutes: existing.durationMinutes,
-        metadata: auditIdentityMetadata(identity),
-      },
-    });
-    return existing.documents.map((document) => document.storageKey);
-  });
-  if (!result) return false;
-  const removed = await Promise.allSettled(result.map(deleteDocumentObject));
-  if (removed.some((item) => item.status === "rejected")) {
-    console.warn("[storage] Some deleted IDP documents could not be removed");
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      const replay = await findIdempotentResponse<ReturnType<typeof serializeEntry>>(
+        identity,
+        idempotencyKey,
+        operation,
+      );
+      if (replay) return replay;
+    }
+    throw error;
   }
-  return true;
 }
 
 const dashboardCategories = [

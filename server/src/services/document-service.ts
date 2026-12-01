@@ -8,6 +8,10 @@ import {
 import { toCategorySlug } from "../lib/idp-contract";
 import { prisma } from "../lib/prisma";
 import type { IdpCategory } from "../generated/prisma/enums";
+import {
+  findIdempotentResponse,
+  mutationReceiptData,
+} from "../lib/idempotency";
 
 const MAX_DOCUMENTS = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -134,7 +138,13 @@ export async function uploadOwnDocuments(
   identity: AuthIdentity,
   entryId: string,
   files: File[],
+  idempotencyKey: string,
 ) {
+  const operation = `UPLOAD_DOCUMENTS:${entryId}`;
+  const cached = await findIdempotentResponse<
+    Array<ReturnType<typeof documentJson>>
+  >(identity, idempotencyKey, operation);
+  if (cached) return cached;
   await validateDocumentFiles(files);
   const [entry, employee] = await Promise.all([
     prisma.idpEntry.findFirst({
@@ -143,6 +153,7 @@ export async function uploadOwnDocuments(
         id: true,
         category: true,
         durationMinutes: true,
+        createdAt: true,
         _count: { select: { documents: true } },
       },
     }),
@@ -151,6 +162,18 @@ export async function uploadOwnDocuments(
       : Promise.resolve(null),
   ]);
   if (!entry) return null;
+  if (
+    entry._count.documents > 0 ||
+    Date.now() - entry.createdAt.getTime() > 15 * 60 * 1_000
+  ) {
+    const replay = await findIdempotentResponse<
+      Array<ReturnType<typeof documentJson>>
+    >(identity, idempotencyKey, operation);
+    if (replay) return replay;
+    throw new DocumentValidationError(
+      "Supporting documents can only be uploaded during the initial IDP submission",
+    );
+  }
   if (entry._count.documents + files.length > MAX_DOCUMENTS) {
     throw new DocumentValidationError(
       "This IDP entry can contain a maximum of 5 documents",
@@ -176,7 +199,7 @@ export async function uploadOwnDocuments(
       uploaded.push({ storageKey, file });
     }
 
-    const documents = await prisma.$transaction(async (transaction) => {
+    const response = await prisma.$transaction(async (transaction) => {
       const currentCount = await transaction.idpDocument.count({
         where: { idpEntryId: entry.id },
       });
@@ -215,13 +238,26 @@ export async function uploadOwnDocuments(
         });
         created.push(document);
       }
-      return created;
+      const serialized = created.map(documentJson);
+      await transaction.idpMutationReceipt.create({
+        data: mutationReceiptData(
+          identity,
+          idempotencyKey,
+          operation,
+          serialized,
+        ),
+      });
+      return serialized;
     });
-    return documents.map(documentJson);
+    return response;
   } catch (error) {
     await Promise.allSettled(
       uploaded.map((item) => deleteDocumentObject(item.storageKey)),
     );
+    const replay = await findIdempotentResponse<
+      Array<ReturnType<typeof documentJson>>
+    >(identity, idempotencyKey, operation);
+    if (replay) return replay;
     throw error;
   }
 }

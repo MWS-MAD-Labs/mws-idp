@@ -28,7 +28,32 @@ export const IdpAuditAction = {
   UPLOAD_DOCUMENT: 'UPLOAD_DOCUMENT',
   DELETE_DOCUMENT: 'DELETE_DOCUMENT',
   DOWNLOAD_DOCUMENT: 'DOWNLOAD_DOCUMENT',
-  VIEW_STAFF_ACTIVITIES: 'VIEW_STAFF_ACTIVITIES'
+  VIEW_STAFF_ACTIVITIES: 'VIEW_STAFF_ACTIVITIES',
+  REQUEST_EDIT: 'REQUEST_EDIT',
+  REQUEST_DELETE: 'REQUEST_DELETE',
+  APPROVE_EDIT: 'APPROVE_EDIT',
+  APPROVE_DELETE: 'APPROVE_DELETE',
+  REJECT_EDIT: 'REJECT_EDIT',
+  REJECT_DELETE: 'REJECT_DELETE',
+  EXPIRE_EDIT: 'EXPIRE_EDIT',
+  EXPIRE_DELETE: 'EXPIRE_DELETE'
 } as const
 
 export type IdpAuditAction = (typeof IdpAuditAction)[keyof typeof IdpAuditAction]
+
+
+export const IdpChangeRequestType = {
+  EDIT: 'EDIT',
+  DELETE: 'DELETE'
+} as const
+
+export type IdpChangeRequestType = (typeof IdpChangeRequestType)[keyof typeof IdpChangeRequestType]
+
+
+export const IdpChangeRequestStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type IdpChangeRequestStatus = (typeof IdpChangeRequestStatus)[keyof typeof IdpChangeRequestStatus]

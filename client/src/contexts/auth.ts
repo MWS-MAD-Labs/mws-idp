@@ -11,6 +11,7 @@ export type Session = {
   unitId: string | null;
   canViewAllStaffUnits: boolean;
   canViewAllStaffActivities: boolean;
+  canReviewIdpRequests: boolean;
   avatarUrl: string | null;
   role: AppRole;
   permissions: AppPermission[];

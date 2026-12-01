@@ -71,6 +71,7 @@ export const ROLE_ROUTES: Record<AppRole, readonly string[]> = {
     "/history/input",
     "/history/input/:id",
     "/history/input/:id/edit",
+    "/requests",
   ],
   ADMIN: [
     "/",
@@ -79,6 +80,7 @@ export const ROLE_ROUTES: Record<AppRole, readonly string[]> = {
     "/history/input/:id",
     "/history/input/:id/edit",
     "/staff",
+    "/requests",
     "/staff/activities",
     "/staff/activities/:id",
   ],
@@ -89,6 +91,7 @@ export const ROLE_ROUTES: Record<AppRole, readonly string[]> = {
     "/history/input/:id",
     "/history/input/:id/edit",
     "/staff",
+    "/requests",
     "/staff/activities",
     "/staff/activities/:id",
     "/logs",

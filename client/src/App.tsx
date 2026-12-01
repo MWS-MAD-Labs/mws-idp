@@ -8,6 +8,7 @@ import IdpForm from "./pages/IdpForm";
 import LogSystem from "./pages/Admin/LogSystem";
 import User from "./pages/Admin/User";
 import UserActivities from "./pages/Admin/UserActivities";
+import IdpRequests from "./pages/Admin/IdpRequests";
 import { Toaster } from "react-hot-toast";
 import { appBasePath } from "./lib/api";
 
@@ -37,6 +38,14 @@ export default function App() {
         <AuthGate>
           <Layout>
             <Routes>
+              <Route
+                path="/requests"
+                element={
+                  <RequirePermission permission="idp.read">
+                    <IdpRequests />
+                  </RequirePermission>
+                }
+              />
               <Route
                 path="/"
                 element={

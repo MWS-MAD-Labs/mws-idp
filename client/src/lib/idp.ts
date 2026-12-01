@@ -14,14 +14,37 @@ export type IdpDocument = {
   downloadUrl: `/api/${string}`;
 };
 
+export type IdpRequestStatus = "pending" | "approved" | "rejected";
+export type IdpRequestType = "edit" | "delete";
+
+export type IdpChangeRequestSummary = {
+  id: string;
+  type: IdpRequestType;
+  status: IdpRequestStatus;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  expiresAt: string;
+  createdAt: string;
+};
+
+export type AcademicYear = {
+  academicYearId: string;
+  academicYear: string;
+  startDate: string;
+  endDate: string | null;
+};
+
 export type IdpEntry = {
   id: string;
   centralOrganizationId: string;
   centralPersonId: string;
   category: IdpCategory;
+  academicYearId: string | null;
+  academicYearName: string | null;
   activity: string;
   durationMinutes: number;
   documents: IdpDocument[];
+  latestRequest: IdpChangeRequestSummary | null;
   createdAt: string;
   updatedAt: string;
 };

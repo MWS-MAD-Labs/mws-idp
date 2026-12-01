@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type IdpEntry = Prisma.IdpEntryModel
 /**
+ * Model IdpChangeRequest
+ * 
+ */
+export type IdpChangeRequest = Prisma.IdpChangeRequestModel
+/**
  * Model IdpDocument
  * 
  */
@@ -56,3 +61,8 @@ export type IdpDocument = Prisma.IdpDocumentModel
  * 
  */
 export type IdpAuditLog = Prisma.IdpAuditLogModel
+/**
+ * Model IdpMutationReceipt
+ * 
+ */
+export type IdpMutationReceipt = Prisma.IdpMutationReceiptModel
