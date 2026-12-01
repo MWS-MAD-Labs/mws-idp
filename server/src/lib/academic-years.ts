@@ -40,12 +40,13 @@ const centralAcademicYearResponseSchema = z.object({
               z.object({
                 semester_id: z.string().trim().min(1).max(191),
                 name: z.string().trim().min(1).max(100),
-                position: z.union([z.literal(1), z.literal(2)]),
+                position: z.number().int().min(1).max(10),
                 start_date: isoDateSchema,
                 end_date: isoDateSchema,
               }),
             )
-            .length(2),
+            .max(10)
+            .default([]),
         })
         .superRefine((year, context) => {
         const first = Number(year.academic_year.slice(0, 4));
@@ -64,14 +65,12 @@ const centralAcademicYearResponseSchema = z.object({
             message: "Academic year ends before it starts",
           });
         }
-        const positions = new Set(
-          year.semesters.map((semester) => semester.position),
-        );
-        if (positions.size !== 2) {
+        const positions = year.semesters.map((semester) => semester.position);
+        if (new Set(positions).size !== positions.length) {
           context.addIssue({
             code: "custom",
             path: ["semesters"],
-            message: "Academic year must contain semester positions 1 and 2",
+            message: "Academic year contains duplicate semester positions",
           });
         }
         year.semesters.forEach((semester, index) => {
@@ -90,7 +89,7 @@ const centralAcademicYearResponseSchema = z.object({
         }),
     )
     .min(1)
-    .max(1),
+    .max(5),
 });
 
 let cache: { data: CentralAcademicYear[]; expiresAt: number } | null = null;
@@ -104,6 +103,10 @@ export function parseCentralAcademicYears(
   }
   return parsed.data.data.map((year) => {
     const semesters = year.semesters
+      .filter(
+        (semester): semester is typeof semester & { position: 1 | 2 } =>
+          semester.position === 1 || semester.position === 2,
+      )
       .map((semester) => ({
         semesterId: semester.semester_id,
         name: semester.name,
@@ -116,7 +119,10 @@ export function parseCentralAcademicYears(
       academicYearId: year.academic_year_id,
       academicYear: year.academic_year,
       startDate: year.start_date,
-      endDate: year.end_date ?? semesters[semesters.length - 1]!.endDate,
+      endDate:
+        year.end_date ??
+        semesters.at(-1)?.endDate ??
+        `${year.academic_year.slice(5)}-06-30`,
       semesters,
     };
   });

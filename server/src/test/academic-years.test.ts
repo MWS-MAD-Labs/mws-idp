@@ -66,20 +66,41 @@ describe("Central academic-year contract", () => {
     expect(parseCentralAcademicYears(openEnded)[0]?.endDate).toBe("2027-06-25");
   });
 
-  it("rejects malformed or incomplete Central calendars", () => {
+  it("accepts an incomplete semester setup without blocking the dashboard", () => {
+    const result = parseCentralAcademicYears({
+      success: true,
+      data: [
+        {
+          ...response.data[0],
+          semesters: response.data[0]!.semesters.slice(0, 1),
+        },
+      ],
+    });
+    expect(result[0]?.semesters).toHaveLength(1);
+
+    const withoutSemesters = parseCentralAcademicYears({
+      success: true,
+      data: [
+        {
+          academic_year_id: "year-2026",
+          academic_year: "2026/2027",
+          start_date: "2026-07-01",
+          end_date: "2027-06-30",
+        },
+      ],
+    });
+    expect(withoutSemesters[0]?.semesters).toEqual([]);
+  });
+
+  it("rejects an empty or malformed Central calendar", () => {
+    expect(() =>
+      parseCentralAcademicYears({ success: true, data: [] }),
+    ).toThrow(CentralUnavailableError);
     expect(() =>
       parseCentralAcademicYears({
         success: true,
-        data: [
-          {
-            ...response.data[0],
-            semesters: response.data[0]!.semesters.slice(0, 1),
-          },
-        ],
+        data: [{ ...response.data[0], start_date: "2026-02-30" }],
       }),
-    ).toThrow(CentralUnavailableError);
-    expect(() =>
-      parseCentralAcademicYears({ success: true, data: [] }),
     ).toThrow(CentralUnavailableError);
   });
 });
