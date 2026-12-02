@@ -74,7 +74,10 @@ describe("Central permission contract", () => {
       ),
     ).toBe(true);
     expect(ROLE_ROUTES.USER).not.toContain("/staff");
+    expect(ROLE_ROUTES.USER).not.toContain("/data-transfer");
+    expect(ROLE_ROUTES.ADMIN).toContain("/data-transfer");
     expect(ROLE_ROUTES.ADMIN).not.toContain("/logs");
+    expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/data-transfer");
     expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/logs");
   });
 

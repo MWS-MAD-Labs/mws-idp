@@ -62,11 +62,21 @@ bun run storage:check
 
 ## Migrasi respons Google Form
 
-Simpan CSV respons di folder `tmp/` pada root repository. Folder ini diabaikan
-Git karena berisi data pribadi. Bagikan folder upload Google Form sebagai Viewer
-kepada service account Google Drive IDP agar bukti dapat diperiksa dan disalin.
+Ekspor respons Google Forms sebagai CSV atau XLSX. Bagikan folder upload Google
+Form sebagai Viewer kepada service account Google Drive IDP agar bukti dapat diperiksa dan disalin.
 Importer tidak mereferensikan file sumber secara langsung: setiap bukti disalin
 ke folder Drive IDP agar penghapusan record tidak menghapus upload Google Form.
+
+Alur utama tersedia pada halaman `/idp/data-transfer`. Role `ADMIN` dan
+`SUPER_ADMIN` dapat mengekspor data sesuai scope aktivitasnya sebagai CSV atau
+XLSX, tetapi preview dan eksekusi migrasi hanya dapat dilakukan oleh
+`SUPER_ADMIN`. Upload memakai file respons asli CSV/XLSX dari Google Forms,
+memblokir eksekusi selama masih ada baris invalid, lalu memproses data per batch
+dan melewati respons yang sudah pernah berhasil diimport.
+
+Script berikut tetap tersedia sebagai jalur operasional dari server bila UI
+tidak dapat digunakan. Untuk alur script, simpan CSV respons di folder `tmp/`
+pada root repository. Folder ini diabaikan Git karena berisi data pribadi.
 
 Jalankan dry-run terlebih dahulu. Dry-run mencocokkan email dengan direktori
 Central, memvalidasi seluruh baris, memeriksa akses/tipe/ukuran file Drive, dan
@@ -113,6 +123,9 @@ aktif. Prefix `/idp` berasal dari `APP_BASE_PATH` dan dapat diganti bila perlu.
 - `GET /idp/auth/logout`
 - `GET /idp/api/session`
 - `GET /idp/api/dashboard/me?period=&value=`
+- `GET /idp/api/admin/data-transfer/export?format=csv|xlsx`
+- `POST /idp/api/admin/data-transfer/preview` (`SUPER_ADMIN`)
+- `POST /idp/api/admin/data-transfer/import?offset=&limit=` (`SUPER_ADMIN`)
 - `GET /idp/api/dashboard/periods?scope=me`
 - `GET /idp/api/idp/dashboard`
 - `GET /idp/api/idp`

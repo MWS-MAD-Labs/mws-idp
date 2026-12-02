@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AppEnv } from "../lib/auth";
 import {
@@ -33,6 +34,12 @@ import {
 } from "../services/idp-change-request-service";
 import { parseIdempotencyKey } from "../lib/idempotency";
 import { IdpAuditAction } from "../generated/prisma/enums";
+import {
+  DataTransferValidationError,
+  exportIdpData,
+  importDataBatch,
+  previewDataImport,
+} from "../services/data-transfer-service";
 
 const adminRoutes = new Hono<AppEnv>();
 
@@ -48,6 +55,29 @@ const staffQuerySchema = paginationSchema.extend({
 const auditQuerySchema = paginationSchema.extend({
   personId: z.string().trim().min(1).max(191).optional(),
   action: z.enum(IdpAuditAction).optional(),
+});
+
+const importBatchQuerySchema = z.object({
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(20).default(10),
+});
+
+const exportQuerySchema = z.object({
+  format: z.enum(["csv", "xlsx"]).default("xlsx"),
+});
+
+const importBodyLimit = bodyLimit({
+  maxSize: 16 * 1024 * 1024,
+  onError: (context) =>
+    context.json(
+      {
+        error: {
+          code: "payload_too_large",
+          message: "The import file must not exceed 15 MB",
+        },
+      },
+      413,
+    ),
 });
 
 adminRoutes.get(
@@ -67,6 +97,116 @@ adminRoutes.get(
         return context.json(
           { error: { code: "review_forbidden", message: error.message } },
           403,
+        );
+      }
+      throw error;
+    }
+  },
+);
+
+adminRoutes.get(
+  "/data-transfer/export",
+  requirePermission("staff.read"),
+  zValidator("query", exportQuerySchema),
+  async (context) => {
+    const identity = context.get("auth");
+    if (identity.role !== "ADMIN" && identity.role !== "SUPER_ADMIN") {
+      return context.json(
+        { error: { code: "export_forbidden", message: "Only Admin can export IDP data" } },
+        403,
+      );
+    }
+    try {
+      const format = context.req.valid("query").format;
+      const data = await exportIdpData(identity, format);
+      const date = new Date().toISOString().slice(0, 10);
+      return new Response(data, {
+        headers: {
+          "Content-Type": format === "csv"
+            ? "text/csv; charset=utf-8"
+            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="mws-idp-export-${date}.${format}"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    } catch (error) {
+      if (error instanceof DataTransferValidationError) {
+        return context.json(
+          { error: { code: "export_validation_failed", message: error.message } },
+          400,
+        );
+      }
+      throw error;
+    }
+  },
+);
+
+adminRoutes.post(
+  "/data-transfer/preview",
+  requirePermission("audit.read"),
+  importBodyLimit,
+  async (context) => {
+    if (context.get("auth").role !== "SUPER_ADMIN") {
+      return context.json(
+        { error: { code: "import_forbidden", message: "Only Super Admin can import IDP data" } },
+        403,
+      );
+    }
+    const body = await context.req.parseBody();
+    const file = body.file;
+    if (!(file instanceof File)) {
+      return context.json(
+        { error: { code: "file_required", message: "Select a CSV or XLSX file" } },
+        400,
+      );
+    }
+    try {
+      return context.json({
+        data: await previewDataImport(context.get("auth"), file),
+      });
+    } catch (error) {
+      if (error instanceof DataTransferValidationError) {
+        return context.json(
+          { error: { code: "import_validation_failed", message: error.message } },
+          400,
+        );
+      }
+      throw error;
+    }
+  },
+);
+
+adminRoutes.post(
+  "/data-transfer/import",
+  requirePermission("audit.read"),
+  importBodyLimit,
+  zValidator("query", importBatchQuerySchema),
+  async (context) => {
+    const identity = context.get("auth");
+    if (identity.role !== "SUPER_ADMIN") {
+      return context.json(
+        { error: { code: "import_forbidden", message: "Only Super Admin can import IDP data" } },
+        403,
+      );
+    }
+    const body = await context.req.parseBody();
+    const file = body.file;
+    if (!(file instanceof File)) {
+      return context.json(
+        { error: { code: "file_required", message: "Select a CSV or XLSX file" } },
+        400,
+      );
+    }
+    try {
+      const query = context.req.valid("query");
+      return context.json({
+        data: await importDataBatch(identity, file, query.offset, query.limit),
+      });
+    } catch (error) {
+      if (error instanceof DataTransferValidationError) {
+        return context.json(
+          { error: { code: "import_validation_failed", message: error.message } },
+          400,
         );
       }
       throw error;

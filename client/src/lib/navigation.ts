@@ -1,6 +1,7 @@
 import {
   ClipboardList,
   ClipboardCheck,
+  DatabaseBackup,
   History,
   LayoutDashboard,
   UsersRound,
@@ -52,6 +53,12 @@ export const administrationNavigation: NavigationItem[] = [
 ];
 
 export const systemNavigation: NavigationItem[] = [
+  {
+    label: "Data Transfer",
+    to: "/data-transfer",
+    permission: "staff.read",
+    icon: DatabaseBackup,
+  },
   {
     label: "System Logs",
     to: "/logs",

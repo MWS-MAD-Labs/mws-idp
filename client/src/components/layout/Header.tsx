@@ -1,6 +1,6 @@
 import { ExternalLink, History, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { NavLink, Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/auth";
 import { backendUrl } from "../../lib/api";
 import { hasPermission } from "../../lib/access-control";
@@ -12,10 +12,22 @@ import {
 
 export default function Header() {
   const auth = useAuth();
+  const { pathname } = useLocation();
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavigationRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    const frame = window.requestAnimationFrame(() => {
+      mobileNavigationRef.current
+        ?.querySelector<HTMLElement>('[aria-current="page"]')
+        ?.scrollIntoView({ behavior: "auto", block: "nearest", inline: "center" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -139,6 +151,7 @@ export default function Header() {
       </div>
 
       <nav
+        ref={mobileNavigationRef}
         aria-label="Primary mobile navigation"
         className="flex h-12 items-stretch gap-1 overflow-x-auto px-3 lg:hidden"
       >

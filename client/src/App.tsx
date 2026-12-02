@@ -9,6 +9,7 @@ import LogSystem from "./pages/Admin/LogSystem";
 import User from "./pages/Admin/User";
 import UserActivities from "./pages/Admin/UserActivities";
 import IdpRequests from "./pages/Admin/IdpRequests";
+import DataTransfer from "./pages/Admin/DataTransfer";
 import { Toaster } from "react-hot-toast";
 import { appBasePath } from "./lib/api";
 
@@ -107,6 +108,14 @@ export default function App() {
                 element={
                   <RequirePermission permission="staff.read">
                     <UserActivities />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/data-transfer"
+                element={
+                  <RequirePermission permission="staff.read">
+                    <DataTransfer />
                   </RequirePermission>
                 }
               />
