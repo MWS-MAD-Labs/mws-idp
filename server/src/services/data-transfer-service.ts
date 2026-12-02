@@ -27,13 +27,7 @@ import {
 
 const MAX_IMPORT_FILE_SIZE = 15 * 1024 * 1024;
 const MAX_DOCUMENTS = 5;
-const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
 const IMPORT_BATCH_SIZE = 10;
-const ALLOWED_DOCUMENT_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "application/pdf",
-]);
 
 type Employee = {
   person_id: string;
@@ -429,11 +423,8 @@ async function prepareRows(
           row.issues.push({ row: row.rowNumber, field: "evidence", message: "Evidence is not accessible to the IDP service account" });
           continue;
         }
-        if (!ALLOWED_DOCUMENT_TYPES.has(file.mimeType)) {
-          row.issues.push({ row: row.rowNumber, field: "evidence", message: `Unsupported evidence type: ${file.mimeType}` });
-        }
-        if (file.sizeBytes === null || file.sizeBytes > MAX_DOCUMENT_SIZE) {
-          row.issues.push({ row: row.rowNumber, field: "evidence", message: "Evidence must have a known size of at most 5 MB" });
+        if (file.sizeBytes === null) {
+          row.issues.push({ row: row.rowNumber, field: "evidence", message: "Evidence size is unavailable" });
         }
         documents.push({ sourceId, metadata: file });
       }
