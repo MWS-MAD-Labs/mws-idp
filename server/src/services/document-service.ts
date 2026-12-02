@@ -152,6 +152,7 @@ export async function uploadOwnDocuments(
       select: {
         id: true,
         category: true,
+        activity: true,
         durationMinutes: true,
         createdAt: true,
         _count: { select: { documents: true } },
@@ -232,7 +233,11 @@ export async function uploadOwnDocuments(
               actorEmail: identity.email,
               subjectEmail: identity.email,
               actorRole: identity.role,
+              activity: entry.activity,
+              documentId: document.id,
+              documentName: document.originalName,
               fileType: item.file.type,
+              fileSizeBytes: item.file.size,
             },
           },
         });
@@ -275,7 +280,9 @@ export async function deleteOwnDocument(
         idpEntry: ownerWhere(identity, entryId),
       },
       include: {
-        idpEntry: { select: { category: true, durationMinutes: true } },
+        idpEntry: {
+          select: { category: true, activity: true, durationMinutes: true },
+        },
       },
     });
     if (!document) return null;
@@ -293,7 +300,11 @@ export async function deleteOwnDocument(
           actorEmail: identity.email,
           subjectEmail: identity.email,
           actorRole: identity.role,
+          activity: document.idpEntry.activity,
+          documentId: document.id,
+          documentName: document.originalName,
           fileType: document.mimeType,
+          fileSizeBytes: document.sizeBytes,
         },
       },
     });
@@ -330,6 +341,7 @@ export async function downloadDocument(
         select: {
           centralPersonId: true,
           category: true,
+          activity: true,
           durationMinutes: true,
         },
       },
@@ -351,7 +363,11 @@ export async function downloadDocument(
         actorEmail: identity.email,
         subjectEmail: identity.email,
         actorRole: identity.role,
+        activity: document.idpEntry.activity,
+        documentId: document.id,
+        documentName: document.originalName,
         fileType: document.mimeType,
+        fileSizeBytes: document.sizeBytes,
       },
     },
   });

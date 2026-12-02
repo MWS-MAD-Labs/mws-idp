@@ -11,7 +11,10 @@ import {
 } from "../lib/dashboard";
 import { toCategorySlug } from "../lib/idp-contract";
 import { prisma } from "../lib/prisma";
-import { IdpCategory } from "../generated/prisma/enums";
+import {
+  IdpCategory,
+  type IdpAuditAction,
+} from "../generated/prisma/enums";
 import { expirePendingIdpRequests } from "./idp-request-expiry";
 import {
   findIdempotentResponse,
@@ -203,7 +206,10 @@ export async function createOwnIdpEntry(
           action: "CREATE",
           category: created.category,
           durationMinutes: created.durationMinutes,
-          metadata: auditIdentityMetadata(identity),
+          metadata: {
+            ...auditIdentityMetadata(identity),
+            activity: created.activity,
+          },
         },
       });
       const response = serializeEntry(created);
@@ -386,11 +392,17 @@ export async function getActivitySummaryByPersonIds(
 
 export async function listAuditLogs(
   identity: AuthIdentity,
-  input: { page: number; pageSize: number; personId?: string },
+  input: {
+    page: number;
+    pageSize: number;
+    personId?: string;
+    action?: IdpAuditAction;
+  },
 ) {
   const where = {
     centralOrganizationId: identity.organizationId,
     ...(input.personId ? { subjectPersonId: input.personId } : {}),
+    ...(input.action ? { action: input.action } : {}),
   };
   const [logs, total] = await prisma.$transaction([
     prisma.idpAuditLog.findMany({
@@ -424,7 +436,10 @@ function auditIdentityMetadata(identity: AuthIdentity) {
   };
 }
 
-export async function recordLoginAudit(identity: AuthIdentity) {
+export async function recordLoginAudit(
+  identity: AuthIdentity,
+  person?: { name?: string; unit?: string },
+) {
   const eventKey = `LOGIN:${identity.organizationId}:${identity.sessionId}`;
   await prisma.idpAuditLog.upsert({
     where: { eventKey },
@@ -437,6 +452,9 @@ export async function recordLoginAudit(identity: AuthIdentity) {
       eventKey,
       metadata: {
         ...auditIdentityMetadata(identity),
+        actorName: person?.name ?? null,
+        subjectName: person?.name ?? null,
+        subjectUnit: person?.unit ?? null,
         source: identity.source,
       },
     },

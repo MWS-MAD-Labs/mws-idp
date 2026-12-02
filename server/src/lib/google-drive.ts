@@ -23,6 +23,13 @@ type AccessToken = {
   expiresAt: number;
 };
 
+export type GoogleDriveFileMetadata = {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number | null;
+};
+
 let credentialsPromise: Promise<ServiceAccountCredentials> | null = null;
 let tokenPromise: Promise<AccessToken> | null = null;
 let folderPromise: Promise<void> | null = null;
@@ -334,6 +341,94 @@ export async function putGoogleDriveFile(
     return result.id;
   } catch (error) {
     console.error("[google-drive] Upload failed", error);
+    throw error instanceof StorageUnavailableError
+      ? error
+      : new StorageUnavailableError();
+  }
+}
+
+function parseFileMetadata(value: {
+  id?: unknown;
+  name?: unknown;
+  mimeType?: unknown;
+  size?: unknown;
+  trashed?: unknown;
+}): GoogleDriveFileMetadata {
+  if (
+    typeof value.id !== "string" ||
+    !value.id ||
+    typeof value.name !== "string" ||
+    !value.name ||
+    typeof value.mimeType !== "string" ||
+    !value.mimeType ||
+    value.trashed === true
+  ) {
+    throw new Error("Google Drive returned invalid file metadata");
+  }
+  const size = typeof value.size === "string" ? Number(value.size) : NaN;
+  return {
+    id: value.id,
+    name: value.name,
+    mimeType: value.mimeType,
+    sizeBytes: Number.isSafeInteger(size) && size >= 0 ? size : null,
+  };
+}
+
+export async function getGoogleDriveFileMetadata(
+  fileId: string,
+  options: { logError?: boolean } = {},
+): Promise<GoogleDriveFileMetadata> {
+  const url = new URL(`${DRIVE_API}/files/${encodeURIComponent(fileId)}`);
+  url.searchParams.set("fields", "id,name,mimeType,size,trashed");
+  url.searchParams.set("supportsAllDrives", "true");
+  try {
+    const response = await authorizedRequest(url);
+    if (!response.ok) throw await googleError(response);
+    return parseFileMetadata(
+      (await response.json()) as Parameters<typeof parseFileMetadata>[0],
+    );
+  } catch (error) {
+    if (options.logError !== false) {
+      console.error("[google-drive] Metadata lookup failed", error);
+    }
+    throw error instanceof StorageUnavailableError
+      ? error
+      : new StorageUnavailableError();
+  }
+}
+
+export async function copyGoogleDriveFile(
+  sourceFileId: string,
+  options: { folderName?: string; fileName?: string } = {},
+): Promise<GoogleDriveFileMetadata> {
+  await ensureGoogleDriveFolder();
+  const parentId = options.folderName
+    ? await unitFolderId(options.folderName)
+    : driveFolderId();
+  const url = new URL(
+    `${DRIVE_API}/files/${encodeURIComponent(sourceFileId)}/copy`,
+  );
+  url.searchParams.set("supportsAllDrives", "true");
+  url.searchParams.set("fields", "id,name,mimeType,size,trashed");
+  try {
+    const response = await authorizedRequest(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...(options.fileName ? { name: options.fileName } : {}),
+        parents: [parentId],
+        appProperties: {
+          application: "mws-myidp",
+          kind: "google-form-import",
+        },
+      }),
+    });
+    if (!response.ok) throw await googleError(response);
+    return parseFileMetadata(
+      (await response.json()) as Parameters<typeof parseFileMetadata>[0],
+    );
+  } catch (error) {
+    console.error("[google-drive] Copy failed", error);
     throw error instanceof StorageUnavailableError
       ? error
       : new StorageUnavailableError();

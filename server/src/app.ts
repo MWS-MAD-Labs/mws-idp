@@ -68,12 +68,15 @@ app.use(appPath("/api/idp/*"), idpMutationRateLimit);
 
 app.get(appPath("/api/session"), async (context) => {
   const identity = context.get("auth");
-  void recordLoginAudit(identity).catch((error: unknown) => {
-    console.error("[audit] Failed to record login event", error);
-  });
   const employee = identity.source === "employee"
     ? await lookupCentralEmployee(identity.personId)
     : null;
+  void recordLoginAudit(identity, {
+    name: employee?.full_name,
+    unit: employee?.unit,
+  }).catch((error: unknown) => {
+    console.error("[audit] Failed to record login event", error);
+  });
   return context.json({
     data: {
       personId: identity.personId,

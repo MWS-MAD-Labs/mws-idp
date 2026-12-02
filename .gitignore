@@ -8,4 +8,5 @@ dist/
 .env.*
 !.env.example
 .impeccable/hook.cache.json
+tmp/
 

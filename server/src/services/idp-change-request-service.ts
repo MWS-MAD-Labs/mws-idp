@@ -6,7 +6,7 @@ import {
 import { deleteDocumentObject } from "../lib/document-storage";
 import { prisma } from "../lib/prisma";
 import type { IdpCategory } from "../generated/prisma/enums";
-import { toCategorySlug } from "../lib/idp-contract";
+import { categoryValues, toCategorySlug } from "../lib/idp-contract";
 import { expirePendingIdpRequests } from "./idp-request-expiry";
 import {
   findIdempotentResponse,
@@ -21,6 +21,50 @@ type ProposedEdit = {
   activity: string;
   durationMinutes: number;
 };
+
+function auditEntrySnapshot(entry: {
+  category: IdpCategory;
+  activity: string;
+  durationMinutes: number;
+}) {
+  return {
+    category: toCategorySlug(entry.category),
+    activity: entry.activity,
+    durationMinutes: entry.durationMinutes,
+  };
+}
+
+type SerializedEntrySnapshot = {
+  category: (typeof categoryValues)[number];
+  activity: string;
+  durationMinutes: number;
+};
+
+function serializedEntrySnapshot(value: unknown): SerializedEntrySnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const snapshot = value as Record<string, unknown>;
+  if (
+    typeof snapshot.category !== "string" ||
+    !categoryValues.includes(snapshot.category as (typeof categoryValues)[number]) ||
+    typeof snapshot.activity !== "string" ||
+    typeof snapshot.durationMinutes !== "number"
+  ) {
+    return null;
+  }
+  return {
+    category: snapshot.category as (typeof categoryValues)[number],
+    activity: snapshot.activity,
+    durationMinutes: snapshot.durationMinutes,
+  };
+}
+
+function auditRequestSnapshot(metadata: unknown) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const values = metadata as Record<string, unknown>;
+  const requestId = typeof values.requestId === "string" ? values.requestId : null;
+  const entry = serializedEntrySnapshot(values.before ?? values.record);
+  return requestId && entry ? { requestId, entry } : null;
+}
 
 export class PendingChangeRequestError extends Error {
   constructor() {
@@ -75,7 +119,7 @@ function serializeRequest(request: {
     activity: string;
     durationMinutes: number;
   };
-}) {
+}, originalEntry?: SerializedEntrySnapshot) {
   return {
     ...request,
     type: request.type.toLowerCase(),
@@ -90,6 +134,10 @@ function serializeRequest(request: {
     ...(request.idpEntry
       ? {
           idpEntry: {
+            ...request.idpEntry,
+            category: toCategorySlug(request.idpEntry.category),
+          },
+          originalEntry: originalEntry ?? {
             ...request.idpEntry,
             category: toCategorySlug(request.idpEntry.category),
           },
@@ -161,7 +209,19 @@ export async function createEditRequest(
           action: "REQUEST_EDIT",
           category: entry.category,
           durationMinutes: entry.durationMinutes,
-          metadata: { requestId: request.id, actorEmail: identity.email },
+          metadata: {
+            requestId: request.id,
+            actorEmail: identity.email,
+            subjectEmail: identity.email,
+            subjectName: requestOwner.requesterName,
+            actorRole: identity.role,
+            before: auditEntrySnapshot(entry),
+            proposed: {
+              category: toCategorySlug(input.category),
+              activity: input.activity,
+              durationMinutes: input.durationMinutes,
+            },
+          },
         },
       });
       const response = serializeRequest(request);
@@ -234,7 +294,14 @@ export async function createDeleteRequest(
           action: "REQUEST_DELETE",
           category: entry.category,
           durationMinutes: entry.durationMinutes,
-          metadata: { requestId: request.id, actorEmail: identity.email },
+          metadata: {
+            requestId: request.id,
+            actorEmail: identity.email,
+            subjectEmail: identity.email,
+            subjectName: requestOwner.requesterName,
+            actorRole: identity.role,
+            record: auditEntrySnapshot(entry),
+          },
         },
       });
       const response = serializeRequest(request);
@@ -296,8 +363,29 @@ export async function listReviewRequests(
     }),
     prisma.idpChangeRequest.count({ where }),
   ]);
+  const entryIds = [...new Set(requests.map((request) => request.idpEntryId))];
+  const auditLogs = entryIds.length > 0
+    ? await prisma.idpAuditLog.findMany({
+        where: {
+          centralOrganizationId: identity.organizationId,
+          idpEntryId: { in: entryIds },
+          action: { in: ["REQUEST_EDIT", "REQUEST_DELETE"] },
+        },
+        select: { metadata: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      })
+    : [];
+  const originalEntries = new Map<string, SerializedEntrySnapshot>();
+  for (const auditLog of auditLogs) {
+    const snapshot = auditRequestSnapshot(auditLog.metadata);
+    if (snapshot && !originalEntries.has(snapshot.requestId)) {
+      originalEntries.set(snapshot.requestId, snapshot.entry);
+    }
+  }
   return {
-    data: requests.map(serializeRequest),
+    data: requests.map((request) =>
+      serializeRequest(request, originalEntries.get(request.id)),
+    ),
     paging: {
       page: input.page,
       pageSize: input.pageSize,
@@ -395,8 +483,25 @@ export async function reviewChangeRequest(
           durationMinutes: request.idpEntry.durationMinutes,
           metadata: {
             requestId: request.id,
+            actorEmail: identity.email,
+            actorRole: identity.role,
             reviewerEmail: identity.email,
+            subjectEmail: request.requesterEmail,
+            subjectName: request.requesterName,
+            subjectUnit: request.requesterUnitId,
+            requestType: request.type.toLowerCase(),
             reviewNote: input.note ?? null,
+            before: auditEntrySnapshot(request.idpEntry),
+            ...(request.type === "EDIT" && request.proposedCategory &&
+            request.proposedActivity && request.proposedDurationMinutes
+              ? {
+                  proposed: {
+                    category: toCategorySlug(request.proposedCategory),
+                    activity: request.proposedActivity,
+                    durationMinutes: request.proposedDurationMinutes,
+                  },
+                }
+              : {}),
           },
         },
       });

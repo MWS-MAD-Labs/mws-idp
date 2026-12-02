@@ -60,6 +60,36 @@ Google Drive yang dikonfigurasi:
 bun run storage:check
 ```
 
+## Migrasi respons Google Form
+
+Simpan CSV respons di folder `tmp/` pada root repository. Folder ini diabaikan
+Git karena berisi data pribadi. Bagikan folder upload Google Form sebagai Viewer
+kepada service account Google Drive IDP agar bukti dapat diperiksa dan disalin.
+Importer tidak mereferensikan file sumber secara langsung: setiap bukti disalin
+ke folder Drive IDP agar penghapusan record tidak menghapus upload Google Form.
+
+Jalankan dry-run terlebih dahulu. Dry-run mencocokkan email dengan direktori
+Central, memvalidasi seluruh baris, memeriksa akses/tipe/ukuran file Drive, dan
+mengecek duplikat tanpa menulis data:
+
+```bash
+bun run import:google-form -- --file "../tmp/Self Improvement Program Report (Responses) - Form Responses 3.csv"
+```
+
+Setelah laporan dry-run bersih, backup database lalu jalankan apply. Environment
+guard wajib diaktifkan agar import tidak dapat dijalankan tanpa sengaja:
+
+```bash
+ALLOW_GOOGLE_FORM_IMPORT=1 bun run import:google-form -- \
+  --file "../tmp/Self Improvement Program Report (Responses) - Form Responses 3.csv" \
+  --apply
+```
+
+Setiap baris memakai event key deterministik pada audit log. Menjalankan ulang
+file yang sama akan melewati respons yang sudah berhasil diimport. Gunakan
+`--skip-invalid` hanya setelah laporan exception ditinjau; nilai invalid tidak
+pernah dipotong atau diperbaiki otomatis.
+
 ## Permission Central
 
 Publish manifest permission aplikasi:

@@ -32,6 +32,7 @@ import {
   reviewChangeRequest,
 } from "../services/idp-change-request-service";
 import { parseIdempotencyKey } from "../lib/idempotency";
+import { IdpAuditAction } from "../generated/prisma/enums";
 
 const adminRoutes = new Hono<AppEnv>();
 
@@ -46,6 +47,7 @@ const staffQuerySchema = paginationSchema.extend({
 
 const auditQuerySchema = paginationSchema.extend({
   personId: z.string().trim().min(1).max(191).optional(),
+  action: z.enum(IdpAuditAction).optional(),
 });
 
 adminRoutes.get(
