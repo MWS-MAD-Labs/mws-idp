@@ -1,0 +1,334 @@
+import type { AuthIdentity } from "../lib/auth";
+import { listCentralAcademicYears } from "../lib/academic-years";
+import {
+  canAccessAllStaffActivities,
+  listCentralEmployees,
+  lookupCentralEmployee,
+} from "../lib/central-access";
+import {
+  DASHBOARD_PERIODS,
+  periodDateRange,
+  periodLabel,
+  periodValueForDate,
+  type AcademicCalendar,
+  type DashboardPeriod,
+} from "../lib/dashboard";
+import {
+  categoryValues,
+  toCategorySlug,
+} from "../lib/idp-contract";
+import { prisma } from "../lib/prisma";
+import type { IdpCategory } from "../generated/prisma/enums";
+
+type AnalyticsEmployee = {
+  person_id: string;
+  email: string;
+  full_name: string;
+  unit: string;
+  unit_id: string;
+};
+
+type AnalyticsEntry = {
+  centralPersonId: string;
+  category: IdpCategory;
+  durationMinutes: number;
+  createdAt: Date;
+};
+
+type CategorySlug = (typeof categoryValues)[number];
+
+const DAY_MS = 24 * 60 * 60 * 1_000;
+
+export class AdminAnalyticsScopeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AdminAnalyticsScopeError";
+  }
+}
+
+function rounded(value: number) {
+  return Number(value.toFixed(2));
+}
+
+function emptyCategorySummary() {
+  return Object.fromEntries(
+    categoryValues.map((category) => [
+      category,
+      { entries: 0, durationMinutes: 0 },
+    ]),
+  ) as Record<CategorySlug, { entries: number; durationMinutes: number }>;
+}
+
+function jakartaParts(date: Date) {
+  const values = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    values.find((value) => value.type === type)?.value ?? "";
+  return { year: part("year"), month: part("month"), day: part("day") };
+}
+
+function trendBuckets(start: Date, end: Date) {
+  const daily = (end.getTime() - start.getTime()) / DAY_MS <= 35;
+  const buckets: Array<{ key: string; label: string }> = [];
+  if (daily) {
+    const format = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Jakarta",
+      day: "numeric",
+      month: "short",
+    });
+    for (let current = start; current < end; current = new Date(current.getTime() + DAY_MS)) {
+      const parts = jakartaParts(current);
+      buckets.push({
+        key: `${parts.year}-${parts.month}-${parts.day}`,
+        label: format.format(current),
+      });
+    }
+    return { daily, buckets };
+  }
+
+  const startParts = jakartaParts(start);
+  let year = Number(startParts.year);
+  let month = Number(startParts.month);
+  const format = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    month: "short",
+    year: "2-digit",
+  });
+  for (;;) {
+    const instant = new Date(Date.UTC(year, month - 1, 1) - 7 * 60 * 60 * 1_000);
+    if (instant >= end) break;
+    buckets.push({
+      key: `${year}-${String(month).padStart(2, "0")}`,
+      label: format.format(instant),
+    });
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+  return { daily, buckets };
+}
+
+function trendKey(date: Date, daily: boolean) {
+  const parts = jakartaParts(date);
+  return daily
+    ? `${parts.year}-${parts.month}-${parts.day}`
+    : `${parts.year}-${parts.month}`;
+}
+
+export function buildAdminAnalyticsSnapshot(
+  employees: AnalyticsEmployee[],
+  entries: AnalyticsEntry[],
+  period: { start: Date; end: Date },
+) {
+  const employeeByPerson = new Map(
+    employees.map((employee) => [employee.person_id, employee]),
+  );
+  const staff = employees.map((employee) => ({
+    personId: employee.person_id,
+    name: employee.full_name,
+    email: employee.email,
+    unit: employee.unit,
+    unitId: employee.unit_id,
+    entries: 0,
+    durationMinutes: 0,
+    lastActivity: null as string | null,
+    categories: emptyCategorySummary(),
+  }));
+  const staffByPerson = new Map(staff.map((employee) => [employee.personId, employee]));
+  const categorySets = new Map<CategorySlug, Set<string>>(
+    categoryValues.map((category) => [category, new Set<string>()]),
+  );
+  const categories = emptyCategorySummary();
+  const participating = new Set<string>();
+  const trendDefinition = trendBuckets(period.start, period.end);
+  const trendMap = new Map(
+    trendDefinition.buckets.map((bucket) => [
+      bucket.key,
+      { ...bucket, entries: 0, durationMinutes: 0, people: new Set<string>() },
+    ]),
+  );
+
+  for (const entry of entries) {
+    if (!employeeByPerson.has(entry.centralPersonId)) continue;
+    const employee = staffByPerson.get(entry.centralPersonId)!;
+    const category = toCategorySlug(entry.category);
+    employee.entries += 1;
+    employee.durationMinutes += entry.durationMinutes;
+    employee.categories[category].entries += 1;
+    employee.categories[category].durationMinutes += entry.durationMinutes;
+    if (!employee.lastActivity || entry.createdAt.toISOString() > employee.lastActivity) {
+      employee.lastActivity = entry.createdAt.toISOString();
+    }
+    categories[category].entries += 1;
+    categories[category].durationMinutes += entry.durationMinutes;
+    categorySets.get(category)!.add(entry.centralPersonId);
+    participating.add(entry.centralPersonId);
+    const bucket = trendMap.get(trendKey(entry.createdAt, trendDefinition.daily));
+    if (bucket) {
+      bucket.entries += 1;
+      bucket.durationMinutes += entry.durationMinutes;
+      bucket.people.add(entry.centralPersonId);
+    }
+  }
+
+  const categoryBreakdown = categoryValues.map((category) => ({
+    category,
+    ...categories[category],
+    staffCount: categorySets.get(category)!.size,
+  }));
+  const totalDurationMinutes = entries.reduce(
+    (total, entry) => total + entry.durationMinutes,
+    0,
+  );
+
+  return {
+    summary: {
+      totalStaff: employees.length,
+      participatingStaff: participating.size,
+      participationRate: rounded(
+        employees.length > 0 ? (participating.size / employees.length) * 100 : 0,
+      ),
+      totalEntries: entries.length,
+      totalDurationMinutes,
+      averageMinutesPerParticipant: rounded(
+        participating.size > 0 ? totalDurationMinutes / participating.size : 0,
+      ),
+    },
+    categories: categoryBreakdown,
+    trend: [...trendMap.values()].map(({ people, ...bucket }) => ({
+      ...bucket,
+      participatingStaff: people.size,
+    })),
+    staff,
+  };
+}
+
+async function allEmployees(unitId?: string) {
+  const employees: AnalyticsEmployee[] = [];
+  for (let page = 1; ; page += 1) {
+    const result = await listCentralEmployees({
+      page,
+      size: 100,
+      status: "ACTIVE",
+      unitId,
+    });
+    employees.push(...result.data);
+    if (page >= result.paging.total_page) break;
+  }
+  return employees;
+}
+
+async function analyticsScope(identity: AuthIdentity) {
+  const viewer = await lookupCentralEmployee(identity.personId);
+  const allUnits =
+    identity.role === "SUPER_ADMIN" || canAccessAllStaffActivities(viewer);
+  const unitId = allUnits ? undefined : viewer?.unit_id.trim();
+  if (!allUnits && !unitId) {
+    throw new AdminAnalyticsScopeError(
+      "Your Central unit is unavailable for staff analytics",
+    );
+  }
+  const employees = await allEmployees(unitId);
+  return {
+    employees,
+    allUnits,
+    label: allUnits ? "All accessible units" : viewer?.unit ?? "Own unit",
+  };
+}
+
+function periodOptions(
+  dates: Array<{ createdAt: Date }>,
+  academicYears: AcademicCalendar[],
+) {
+  const now = new Date();
+  const current = Object.fromEntries(
+    DASHBOARD_PERIODS.map((period) => [
+      period,
+      periodValueForDate(period, now, academicYears),
+    ]),
+  ) as Record<DashboardPeriod, string>;
+  const options = Object.fromEntries(
+    DASHBOARD_PERIODS.map((period) => {
+      const values = new Set([
+        current[period],
+        ...dates.map((row) =>
+          periodValueForDate(period, row.createdAt, academicYears),
+        ),
+      ]);
+      return [
+        period,
+        [...values]
+          .sort(
+            (left, right) =>
+              periodDateRange(period, right, academicYears).start.getTime() -
+              periodDateRange(period, left, academicYears).start.getTime(),
+          )
+          .map((value) => ({
+            value,
+            label: periodLabel(period, value, academicYears),
+          })),
+      ];
+    }),
+  );
+  return { current, options };
+}
+
+export async function getAdminAnalytics(
+  identity: AuthIdentity,
+  input: { period: DashboardPeriod; value?: string },
+) {
+  const [scope, academicYears] = await Promise.all([
+    analyticsScope(identity),
+    listCentralAcademicYears(),
+  ]);
+  const personIds = scope.employees.map((employee) => employee.person_id);
+  const selectedPeriod = periodDateRange(
+    input.period,
+    input.value,
+    academicYears,
+  );
+  const baseWhere = {
+    centralOrganizationId: identity.organizationId,
+    centralPersonId: { in: personIds },
+  };
+  const [dates, entries] = personIds.length > 0
+    ? await Promise.all([
+        prisma.idpEntry.findMany({
+          where: baseWhere,
+          select: { createdAt: true },
+          distinct: ["createdAt"],
+        }),
+        prisma.idpEntry.findMany({
+          where: {
+            ...baseWhere,
+            createdAt: { gte: selectedPeriod.start, lt: selectedPeriod.end },
+          },
+          select: {
+            centralPersonId: true,
+            category: true,
+            durationMinutes: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "asc" },
+        }),
+      ])
+    : [[], []];
+  return {
+    ...buildAdminAnalyticsSnapshot(scope.employees, entries, selectedPeriod),
+    scope: { allUnits: scope.allUnits, label: scope.label },
+    period: {
+      type: input.period,
+      value: selectedPeriod.value,
+      label: periodLabel(input.period, selectedPeriod.value, academicYears),
+      start: selectedPeriod.start.toISOString(),
+      end: selectedPeriod.end.toISOString(),
+    },
+    periods: periodOptions(dates, academicYears),
+  };
+}

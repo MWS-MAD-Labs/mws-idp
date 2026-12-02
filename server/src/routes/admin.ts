@@ -40,6 +40,11 @@ import {
   importDataBatch,
   previewDataImport,
 } from "../services/data-transfer-service";
+import {
+  AdminAnalyticsScopeError,
+  getAdminAnalytics,
+} from "../services/admin-analytics-service";
+import { DASHBOARD_PERIODS, periodDateRange } from "../lib/dashboard";
 
 const adminRoutes = new Hono<AppEnv>();
 
@@ -65,6 +70,23 @@ const importBatchQuerySchema = z.object({
 const exportQuerySchema = z.object({
   format: z.enum(["csv", "xlsx"]).default("xlsx"),
 });
+
+const analyticsQuerySchema = z
+  .object({
+    period: z.enum(DASHBOARD_PERIODS).default("yearly"),
+    value: z.string().trim().min(1).max(32).optional(),
+  })
+  .superRefine((value, context) => {
+    try {
+      periodDateRange(value.period, value.value);
+    } catch {
+      context.addIssue({
+        code: "custom",
+        path: ["value"],
+        message: "Period value does not match the selected period",
+      });
+    }
+  });
 
 const importBodyLimit = bodyLimit({
   maxSize: 16 * 1024 * 1024,
@@ -97,6 +119,39 @@ adminRoutes.get(
         return context.json(
           { error: { code: "review_forbidden", message: error.message } },
           403,
+        );
+      }
+      throw error;
+    }
+  },
+);
+
+adminRoutes.get(
+  "/analytics",
+  requirePermission("staff.read"),
+  zValidator("query", analyticsQuerySchema),
+  async (context) => {
+    const identity = context.get("auth");
+    if (identity.role !== "ADMIN" && identity.role !== "SUPER_ADMIN") {
+      return context.json(
+        {
+          error: {
+            code: "analytics_forbidden",
+            message: "Only Admin and Super Admin can view staff analytics",
+          },
+        },
+        403,
+      );
+    }
+    try {
+      return context.json({
+        data: await getAdminAnalytics(identity, context.req.valid("query")),
+      });
+    } catch (error) {
+      if (error instanceof AdminAnalyticsScopeError) {
+        return context.json(
+          { error: { code: "analytics_scope_unavailable", message: error.message } },
+          409,
         );
       }
       throw error;

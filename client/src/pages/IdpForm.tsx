@@ -15,7 +15,7 @@ import {
 
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const MAX_DURATION_MINUTES = 10_080;
+const MAX_DURATION_MINUTES = 525_600;
 const LONG_DURATION_WARNING_MINUTES = 1_440;
 const minuteFormatter = new Intl.NumberFormat("id-ID");
 const allowedTypes = new Set(["image/jpeg", "image/png", "application/pdf"]);
@@ -80,7 +80,7 @@ export default function IdpForm() {
       minutes < 1 ||
       minutes > MAX_DURATION_MINUTES
     ) {
-      next.duration = "Enter a duration from 1 to 10.080 minutes.";
+      next.duration = `Enter a duration from 1 to ${minuteFormatter.format(MAX_DURATION_MINUTES)} minutes.`;
     }
     if (documents.length + files.length > MAX_FILES) {
       next.files = "Each IDP entry can have up to 5 documents.";
@@ -246,8 +246,8 @@ export default function IdpForm() {
           </div>
           <p id="duration-help" className="mt-2 text-sm leading-6 text-stone-500">
             {durationValue > 0
-              ? `${minuteFormatter.format(durationValue)} minutes ≈ ${durationHours.toLocaleString("id-ID")} hours. Maximum 10.080 minutes.`
-              : "Maximum 10.080 minutes (168 hours). Thousands are separated with a dot."}
+              ? `${minuteFormatter.format(durationValue)} minutes ≈ ${durationHours.toLocaleString("id-ID")} hours. Maximum ${minuteFormatter.format(MAX_DURATION_MINUTES)} minutes.`
+              : `Maximum ${minuteFormatter.format(MAX_DURATION_MINUTES)} minutes (365 days). Thousands are separated with a dot.`}
           </p>
           {durationValue > LONG_DURATION_WARNING_MINUTES ? (
             <p id="duration-warning" className="mt-2 max-w-xl rounded-lg bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950" role="status">
@@ -297,7 +297,7 @@ export default function IdpForm() {
             </ul>
           ) : null}
           {!routeId && documents.length + files.length < MAX_FILES ? (
-            <label className="mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-5 py-2 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700">
+            <label className="relative mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-5 py-2 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700">
               <UploadCloud aria-hidden="true" className="size-4" />
               Add files
               <input ref={fileInputRef} type="file" name="supportingDocuments" required={documents.length + files.length === 0} multiple accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" disabled={submitting} onChange={(event) => addFiles(event.target.files)} className="sr-only" />

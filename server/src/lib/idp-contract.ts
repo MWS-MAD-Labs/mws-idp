@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { IdpCategory } from "../generated/prisma/enums";
 
-export const MAX_IDP_DURATION_MINUTES = 10_080;
+export const MAX_IDP_DURATION_MINUTES = 365 * 24 * 60;
 
 export const categoryValues = [
   "career",

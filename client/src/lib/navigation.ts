@@ -1,6 +1,7 @@
 import {
   ClipboardList,
   ClipboardCheck,
+  ChartPie,
   DatabaseBackup,
   History,
   LayoutDashboard,
@@ -35,6 +36,13 @@ export const personalNavigation: NavigationItem[] = [
 ];
 
 export const administrationNavigation: NavigationItem[] = [
+  {
+    label: "Staff Analytics",
+    to: "/analytics",
+    permission: "staff.read",
+    end: true,
+    icon: ChartPie,
+  },
   {
     label: "IDP Requests",
     to: "/requests",

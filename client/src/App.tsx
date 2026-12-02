@@ -10,6 +10,7 @@ import User from "./pages/Admin/User";
 import UserActivities from "./pages/Admin/UserActivities";
 import IdpRequests from "./pages/Admin/IdpRequests";
 import DataTransfer from "./pages/Admin/DataTransfer";
+import AdminAnalytics from "./pages/Admin/AdminAnalytics";
 import { Toaster } from "react-hot-toast";
 import { appBasePath } from "./lib/api";
 
@@ -108,6 +109,14 @@ export default function App() {
                 element={
                   <RequirePermission permission="staff.read">
                     <UserActivities />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/analytics"
+                element={
+                  <RequirePermission permission="staff.read">
+                    <AdminAnalytics />
                   </RequirePermission>
                 }
               />

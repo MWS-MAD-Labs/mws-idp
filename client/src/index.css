@@ -56,9 +56,9 @@
   }
 
   #root {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
+    height: 100dvh;
+    min-height: 100%;
+    overflow: clip;
   }
 
   body {

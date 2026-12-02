@@ -75,9 +75,12 @@ describe("Central permission contract", () => {
     ).toBe(true);
     expect(ROLE_ROUTES.USER).not.toContain("/staff");
     expect(ROLE_ROUTES.USER).not.toContain("/data-transfer");
+    expect(ROLE_ROUTES.USER).not.toContain("/analytics");
+    expect(ROLE_ROUTES.ADMIN).toContain("/analytics");
     expect(ROLE_ROUTES.ADMIN).toContain("/data-transfer");
     expect(ROLE_ROUTES.ADMIN).not.toContain("/logs");
     expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/data-transfer");
+    expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/analytics");
     expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/logs");
   });
 
@@ -234,14 +237,14 @@ describe("IDP business validation", () => {
       idpInputSchema.safeParse({
         category: "career",
         activity: "A valid activity",
-        durationMinutes: 10_081,
+        durationMinutes: 525_601,
       }).success,
     ).toBe(false);
     expect(
       idpInputSchema.safeParse({
         category: "career",
         activity: "A valid activity",
-        durationMinutes: 10_080,
+        durationMinutes: 525_600,
       }).success,
     ).toBe(true);
   });

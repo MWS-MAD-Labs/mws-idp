@@ -12,7 +12,10 @@ import {
   getGoogleDriveFileMetadata,
   type GoogleDriveFileMetadata,
 } from "../lib/google-drive";
-import { toCategorySlug } from "../lib/idp-contract";
+import {
+  MAX_IDP_DURATION_MINUTES,
+  toCategorySlug,
+} from "../lib/idp-contract";
 import { prisma } from "../lib/prisma";
 import { IdpCategory } from "../generated/prisma/enums";
 import { documentNameSlug } from "./document-service";
@@ -24,7 +27,6 @@ import {
 
 const MAX_IMPORT_FILE_SIZE = 15 * 1024 * 1024;
 const MAX_DOCUMENTS = 5;
-const MAX_MIGRATION_DURATION_MINUTES = 365 * 24 * 60;
 const IMPORT_BATCH_SIZE = 10;
 
 type Employee = {
@@ -309,12 +311,12 @@ async function importRows(file: File): Promise<ImportRow[]> {
     if (
       !Number.isInteger(durationMinutes) ||
       durationMinutes < 1 ||
-      durationMinutes > MAX_MIGRATION_DURATION_MINUTES
+      durationMinutes > MAX_IDP_DURATION_MINUTES
     ) {
       issues.push({
         row: rowNumber,
         field: "duration",
-        message: `Duration must be a whole number between 1 and ${MAX_MIGRATION_DURATION_MINUTES.toLocaleString("id-ID")} minutes`,
+        message: `Duration must be a whole number between 1 and ${MAX_IDP_DURATION_MINUTES.toLocaleString("id-ID")} minutes`,
       });
     }
     if (!createdAt) issues.push({ row: rowNumber, field: "date", message: "Date is invalid" });

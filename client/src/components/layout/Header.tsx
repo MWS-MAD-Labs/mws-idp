@@ -1,33 +1,27 @@
-import { ExternalLink, History, UserRound } from "lucide-react";
+import { ExternalLink, Menu, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/auth";
 import { backendUrl } from "../../lib/api";
 import { hasPermission } from "../../lib/access-control";
-import {
-  administrationNavigation,
-  personalNavigation,
-  systemNavigation,
-} from "../../lib/navigation";
+import { personalNavigation } from "../../lib/navigation";
 
-export default function Header() {
+type HeaderProps = {
+  showNavigationTrigger: boolean;
+  mobileNavigationOpen: boolean;
+  onToggleMobileNavigation: () => void;
+};
+
+export default function Header({
+  showNavigationTrigger,
+  mobileNavigationOpen,
+  onToggleMobileNavigation,
+}: HeaderProps) {
   const auth = useAuth();
-  const { pathname } = useLocation();
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
-  const mobileNavigationRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (window.matchMedia("(min-width: 1024px)").matches) return;
-    const frame = window.requestAnimationFrame(() => {
-      mobileNavigationRef.current
-        ?.querySelector<HTMLElement>('[aria-current="page"]')
-        ?.scrollIntoView({ behavior: "auto", block: "nearest", inline: "center" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [pathname]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -54,15 +48,25 @@ export default function Header() {
   const showPhoto =
     session.avatarUrl !== null && session.avatarUrl !== failedPhotoUrl;
 
-  const navigation = [
-    ...personalNavigation,
-    ...administrationNavigation,
-    ...systemNavigation,
-  ].filter((item) => hasPermission(session.permissions, item.permission));
+  const profileNavigation = personalNavigation.filter((item) =>
+    hasPermission(session.permissions, item.permission),
+  );
 
   return (
     <header className="relative z-30 shrink-0 border-b border-stone-200 bg-white">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {showNavigationTrigger ? (
+          <button
+            type="button"
+            onClick={onToggleMobileNavigation}
+            aria-expanded={mobileNavigationOpen}
+            aria-controls="mobile-sidebar"
+            aria-label={mobileNavigationOpen ? "Close navigation" : "Open navigation"}
+            className="grid size-11 shrink-0 place-items-center rounded-xl text-brand-800 transition-colors hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:hidden"
+          >
+            <Menu aria-hidden="true" size={21} strokeWidth={1.8} />
+          </button>
+        ) : null}
         <div className="min-w-0">
           <Link to="/" className="block">
             <p className="truncate text-base font-bold tracking-[-0.01em] text-brand-900 sm:text-lg">
@@ -122,16 +126,17 @@ export default function Header() {
                 </p>
               </div>
               <div className="p-2">
-                {hasPermission(session.permissions, "idp.read") ? (
+                {profileNavigation.map(({ label, to, icon: Icon }) => (
                   <Link
-                    to="/history"
+                    key={to}
+                    to={to}
                     onClick={() => setProfileOpen(false)}
                     className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-stone-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   >
-                    <History aria-hidden="true" size={18} strokeWidth={1.8} />
-                    History
+                    <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+                    {label}
                   </Link>
-                ) : null}
+                ))}
                 <a
                   href={backendUrl("/auth/hub")}
                   className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-stone-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
@@ -149,30 +154,6 @@ export default function Header() {
 
         </div>
       </div>
-
-      <nav
-        ref={mobileNavigationRef}
-        aria-label="Primary mobile navigation"
-        className="flex h-12 items-stretch gap-1 overflow-x-auto px-3 lg:hidden"
-      >
-        {navigation.map(({ label, to, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              `flex shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors ${
-                isActive
-                  ? "border-brand-700 text-brand-800"
-                  : "border-transparent text-stone-500 hover:text-stone-900"
-              }`
-            }
-          >
-            <Icon aria-hidden="true" size={16} strokeWidth={1.8} />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
     </header>
   );
 }

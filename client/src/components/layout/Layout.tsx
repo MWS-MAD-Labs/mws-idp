@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useLocation } from "react-router-dom";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
@@ -13,6 +19,11 @@ export default function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
   const auth = useAuth();
   const mainRef = useRef<HTMLElement>(null);
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  const closeMobileNavigation = useCallback(
+    () => setMobileNavigationOpen(false),
+    [],
+  );
   const hasSidebar =
     auth.status === "authenticated" &&
     (auth.session.canReviewIdpRequests ||
@@ -26,9 +37,20 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-white">
-      <Header />
+      <Header
+        showNavigationTrigger={hasSidebar}
+        mobileNavigationOpen={mobileNavigationOpen}
+        onToggleMobileNavigation={() =>
+          setMobileNavigationOpen((value) => !value)
+        }
+      />
       <div className="flex min-h-0 flex-1">
-        {hasSidebar ? <Sidebar /> : null}
+        {hasSidebar ? (
+          <Sidebar
+            mobileOpen={mobileNavigationOpen}
+            onMobileClose={closeMobileNavigation}
+          />
+        ) : null}
         <main
           ref={mainRef}
           className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-stone-50/60"

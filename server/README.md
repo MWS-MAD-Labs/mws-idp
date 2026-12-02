@@ -72,7 +72,11 @@ Alur utama tersedia pada halaman `/idp/data-transfer`. Role `ADMIN` dan
 XLSX, tetapi preview dan eksekusi migrasi hanya dapat dilakukan oleh
 `SUPER_ADMIN`. Upload memakai file respons asli CSV/XLSX dari Google Forms,
 memblokir eksekusi selama masih ada baris invalid, lalu memproses data per batch
-dan melewati respons yang sudah pernah berhasil diimport.
+dan melewati respons yang sudah pernah berhasil diimport. Jalur migrasi menerima
+semua MIME type dan ukuran evidence dari Google Drive. Pembatasan tipe dan ukuran
+upload normal tetap berlaku di luar jalur migrasi. Durasi pada input normal,
+migrasi UI, dan script import wajib berupa angka bulat antara 1 dan 525.600
+menit (setara 365 hari).
 
 Script berikut tetap tersedia sebagai jalur operasional dari server bila UI
 tidak dapat digunakan. Untuk alur script, simpan CSV respons di folder `tmp/`
@@ -100,6 +104,14 @@ file yang sama akan melewati respons yang sudah berhasil diimport. Gunakan
 `--skip-invalid` hanya setelah laporan exception ditinjau; nilai invalid tidak
 pernah dipotong atau diperbaiki otomatis.
 
+## Staff analytics
+
+Halaman `/idp/analytics` tersedia khusus untuk `ADMIN` dan `SUPER_ADMIN`.
+Dashboard menampilkan partisipasi staff, total aktivitas, durasi belajar,
+distribusi kategori, tren per periode, peringkat unit, dan staff teratas. Admin
+mengikuti scope aktivitas unit yang sudah berlaku; Super Admin dapat melihat
+seluruh unit. Filter periode memakai kalender academic year dari Central.
+
 ## Permission Central
 
 Publish manifest permission aplikasi:
@@ -123,6 +135,7 @@ aktif. Prefix `/idp` berasal dari `APP_BASE_PATH` dan dapat diganti bila perlu.
 - `GET /idp/auth/logout`
 - `GET /idp/api/session`
 - `GET /idp/api/dashboard/me?period=&value=`
+- `GET /idp/api/admin/analytics?period=&value=` (`ADMIN`, `SUPER_ADMIN`)
 - `GET /idp/api/admin/data-transfer/export?format=csv|xlsx`
 - `POST /idp/api/admin/data-transfer/preview` (`SUPER_ADMIN`)
 - `POST /idp/api/admin/data-transfer/import?offset=&limit=` (`SUPER_ADMIN`)

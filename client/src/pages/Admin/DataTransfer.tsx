@@ -340,7 +340,7 @@ export default function DataTransfer() {
                 <div className="mt-6">
                   <label
                     htmlFor="migration-file"
-                    className="flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-4 transition-colors hover:border-brand-300 hover:bg-brand-50/40 focus-within:border-brand-600 focus-within:ring-3 focus-within:ring-brand-100 sm:p-5"
+                    className="relative flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-4 transition-colors hover:border-brand-300 hover:bg-brand-50/40 focus-within:border-brand-600 focus-within:ring-3 focus-within:ring-brand-100 sm:p-5"
                   >
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-brand-700 shadow-sm">
                       <UploadCloud aria-hidden="true" className="size-5" />

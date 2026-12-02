@@ -83,6 +83,7 @@ export const ROLE_ROUTES: Record<AppRole, readonly string[]> = {
     "/requests",
     "/staff/activities",
     "/staff/activities/:id",
+    "/analytics",
     "/data-transfer",
   ],
   SUPER_ADMIN: [
@@ -95,6 +96,7 @@ export const ROLE_ROUTES: Record<AppRole, readonly string[]> = {
     "/requests",
     "/staff/activities",
     "/staff/activities/:id",
+    "/analytics",
     "/data-transfer",
     "/logs",
   ],

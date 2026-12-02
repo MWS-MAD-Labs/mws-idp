@@ -47,7 +47,9 @@ export default function IdpTable() {
   const { session } = useAuth();
   const [entries, setEntries] = useState<IdpEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [requestingDeleteId, setRequestingDeleteId] = useState<string | null>(null);
+  const [requestingDeleteId, setRequestingDeleteId] = useState<string | null>(
+    null,
+  );
   const deleteKeysRef = useRef(new Map<string, string>());
 
   useEffect(() => {
@@ -60,7 +62,9 @@ export default function IdpTable() {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
         toast.error(
-          error instanceof Error ? error.message : "Could not load IDP entries.",
+          error instanceof Error
+            ? error.message
+            : "Could not load IDP entries.",
         );
       })
       .finally(() => {
@@ -70,22 +74,35 @@ export default function IdpTable() {
   }, []);
 
   async function requestDelete(entry: IdpEntry) {
-    if (!window.confirm(`Request deletion of “${entry.activity}”? It will remain available until the request is approved.`)) return;
+    if (
+      !window.confirm(
+        `Request deletion of “${entry.activity}”? It will remain available until the request is approved.`,
+      )
+    )
+      return;
     setRequestingDeleteId(entry.id);
     const toastId = toast.loading("Submitting delete request…");
     try {
       const idempotencyKey =
         deleteKeysRef.current.get(entry.id) ?? crypto.randomUUID();
       deleteKeysRef.current.set(entry.id, idempotencyKey);
-      const result = await apiRequest<{ data: NonNullable<IdpEntry["latestRequest"]> }>(`/api/idp/${entry.id}/delete-request`, {
+      const result = await apiRequest<{
+        data: NonNullable<IdpEntry["latestRequest"]>;
+      }>(`/api/idp/${entry.id}/delete-request`, {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey },
       });
-      setEntries((current) => current.map((item) => item.id === entry.id ? { ...item, latestRequest: result.data } : item));
+      setEntries((current) =>
+        current.map((item) =>
+          item.id === entry.id ? { ...item, latestRequest: result.data } : item,
+        ),
+      );
       toast.success("Delete request submitted for review.", { id: toastId });
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not submit the delete request.",
+        error instanceof Error
+          ? error.message
+          : "Could not submit the delete request.",
         {
           id: toastId,
         },
@@ -96,8 +113,12 @@ export default function IdpTable() {
   }
 
   return (
-    <div className="w-full overflow-x-auto p-4 sm:p-6 lg:p-8">
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pb-4">
+    <div className="flex h-full min-h-0 w-full flex-col p-4 sm:p-6 lg:p-8">
+      <section className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 sm:px-5" aria-labelledby="idp-history-title">
+        <div>
+          <h1 id="idp-history-title" className="text-lg font-bold text-brand-900">IDP History</h1>
+          <p className="mt-1 text-sm text-stone-500">Review your submitted development activities.</p>
+        </div>
         <Link
           to="/history/input"
           className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
@@ -105,7 +126,8 @@ export default function IdpTable() {
           <FilePlus2 aria-hidden="true" className="size-4 shrink-0" />
           Add IDP
         </Link>
-      </div>
+      </section>
+      <div className="min-h-0 w-full flex-1 overflow-auto rounded-2xl">
         <table className="w-full min-w-[1120px] border-separate border-spacing-0 rounded-2xl border border-stone-200 bg-white">
         <thead>
           <tr>
@@ -167,10 +189,15 @@ export default function IdpTable() {
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 text-sm group-last:border-b-0">
                   {entry.latestRequest ? (
-                    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${requestStatusClass[entry.latestRequest.status]}`} title={entry.latestRequest.reviewNote ?? undefined}>
+                    <span
+                      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${requestStatusClass[entry.latestRequest.status]}`}
+                      title={entry.latestRequest.reviewNote ?? undefined}
+                    >
                       {entry.latestRequest.type} · {entry.latestRequest.status}
                     </span>
-                  ) : <span className="text-stone-500">No request</span>}
+                  ) : (
+                    <span className="text-stone-500">No request</span>
+                  )}
                 </td>
                 <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                   <div className="flex items-center gap-1">
@@ -185,7 +212,10 @@ export default function IdpTable() {
                       to={`/history/input/${entry.id}/edit`}
                       aria-label={`Request edit for ${entry.activity}`}
                       aria-disabled={entry.latestRequest?.status === "pending"}
-                      onClick={(event) => { if (entry.latestRequest?.status === "pending") event.preventDefault(); }}
+                      onClick={(event) => {
+                        if (entry.latestRequest?.status === "pending")
+                          event.preventDefault();
+                      }}
                       className={`rounded-lg p-2 text-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${entry.latestRequest?.status === "pending" ? "pointer-events-none opacity-40" : "hover:bg-brand-50 hover:text-brand-900"}`}
                     >
                       <Pencil className="size-4" />
@@ -193,7 +223,10 @@ export default function IdpTable() {
                     <button
                       type="button"
                       onClick={() => void requestDelete(entry)}
-                      disabled={requestingDeleteId === entry.id || entry.latestRequest?.status === "pending"}
+                      disabled={
+                        requestingDeleteId === entry.id ||
+                        entry.latestRequest?.status === "pending"
+                      }
                       aria-label={`Request deletion of ${entry.activity}`}
                       className="rounded-lg p-2 text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -209,7 +242,8 @@ export default function IdpTable() {
             ))
           )}
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   );
 }
