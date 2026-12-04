@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import ExcelJS from "exceljs";
 import type { AuthIdentity } from "../lib/auth";
 import {
-  canAccessAllStaffActivities,
+  canAccessAllStaffUnits,
   listCentralEmployees,
   lookupCentralEmployee,
 } from "../lib/central-access";
@@ -681,7 +681,7 @@ export function serializeIdpExportCsv(rows: IdpExportRow[]) {
 
 async function exportRows(identity: AuthIdentity) {
   const viewer = await lookupCentralEmployee(identity.personId);
-  const allUnits = identity.role === "SUPER_ADMIN" || canAccessAllStaffActivities(viewer);
+  const allUnits = canAccessAllStaffUnits(identity.role);
   const unitId = allUnits ? undefined : viewer?.unit_id.trim();
   if (!allUnits && !unitId) {
     throw new DataTransferValidationError("Your Central unit is unavailable for export");

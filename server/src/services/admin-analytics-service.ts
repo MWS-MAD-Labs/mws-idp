@@ -1,7 +1,7 @@
 import type { AuthIdentity } from "../lib/auth";
 import { listCentralAcademicYears } from "../lib/academic-years";
 import {
-  canAccessAllStaffActivities,
+  canAccessAllStaffUnits,
   listCentralEmployees,
   lookupCentralEmployee,
 } from "../lib/central-access";
@@ -224,21 +224,48 @@ async function allEmployees(unitId?: string) {
   return employees;
 }
 
-async function analyticsScope(identity: AuthIdentity) {
+async function analyticsScope(identity: AuthIdentity, requestedUnitId?: string) {
   const viewer = await lookupCentralEmployee(identity.personId);
-  const allUnits =
-    identity.role === "SUPER_ADMIN" || canAccessAllStaffActivities(viewer);
-  const unitId = allUnits ? undefined : viewer?.unit_id.trim();
-  if (!allUnits && !unitId) {
+  const canFilterUnits = canAccessAllStaffUnits(identity.role);
+  const ownUnitId = viewer?.unit_id.trim();
+  if (!canFilterUnits && !ownUnitId) {
     throw new AdminAnalyticsScopeError(
       "Your Central unit is unavailable for staff analytics",
     );
   }
-  const employees = await allEmployees(unitId);
+  const directoryEmployees = await allEmployees(
+    canFilterUnits ? undefined : ownUnitId,
+  );
+  const units = [
+    ...new Map(
+      directoryEmployees.map((employee) => [
+        employee.unit_id,
+        { id: employee.unit_id, label: employee.unit },
+      ]),
+    ).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label));
+  const unitId = canFilterUnits ? requestedUnitId : ownUnitId;
+  const selectedUnit = unitId
+    ? units.find((unit) => unit.id === unitId)
+    : undefined;
+  if (canFilterUnits && unitId && !selectedUnit) {
+    throw new AdminAnalyticsScopeError(
+      "The selected Central unit is unavailable for staff analytics",
+    );
+  }
+  const employees = unitId
+    ? directoryEmployees.filter((employee) => employee.unit_id === unitId)
+    : directoryEmployees;
+  const allUnits = canFilterUnits && !unitId;
   return {
     employees,
     allUnits,
-    label: allUnits ? "All accessible units" : viewer?.unit ?? "Own unit",
+    canFilterUnits,
+    unitId: unitId ?? null,
+    units,
+    label: allUnits
+      ? "All accessible units"
+      : selectedUnit?.label ?? viewer?.unit ?? "Own unit",
   };
 }
 
@@ -281,10 +308,10 @@ function periodOptions(
 
 export async function getAdminAnalytics(
   identity: AuthIdentity,
-  input: { period: DashboardPeriod; value?: string },
+  input: { period: DashboardPeriod; value?: string; unitId?: string },
 ) {
   const [scope, academicYears] = await Promise.all([
-    analyticsScope(identity),
+    analyticsScope(identity, input.unitId),
     listCentralAcademicYears(),
   ]);
   const personIds = scope.employees.map((employee) => employee.person_id);
@@ -321,7 +348,13 @@ export async function getAdminAnalytics(
     : [[], []];
   return {
     ...buildAdminAnalyticsSnapshot(scope.employees, entries, selectedPeriod),
-    scope: { allUnits: scope.allUnits, label: scope.label },
+    scope: {
+      allUnits: scope.allUnits,
+      canFilterUnits: scope.canFilterUnits,
+      unitId: scope.unitId,
+      units: scope.units,
+      label: scope.label,
+    },
     period: {
       type: input.period,
       value: selectedPeriod.value,

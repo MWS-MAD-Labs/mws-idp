@@ -25,7 +25,6 @@ import {
   validateDocumentFiles,
 } from "../services/document-service";
 import {
-  canAccessAllStaffActivities,
   canAccessAllStaffUnits,
   canAccessStaffActivity,
   canReviewIdpRequest,
@@ -70,6 +69,11 @@ describe("Central permission contract", () => {
     ).toBe(true);
     expect(
       ROLE_PERMISSIONS.ADMIN.every((permission) =>
+        ROLE_PERMISSIONS.DIRECTOR.includes(permission),
+      ),
+    ).toBe(true);
+    expect(
+      ROLE_PERMISSIONS.DIRECTOR.every((permission) =>
         ROLE_PERMISSIONS.SUPER_ADMIN.includes(permission),
       ),
     ).toBe(true);
@@ -79,6 +83,9 @@ describe("Central permission contract", () => {
     expect(ROLE_ROUTES.ADMIN).toContain("/analytics");
     expect(ROLE_ROUTES.ADMIN).toContain("/data-transfer");
     expect(ROLE_ROUTES.ADMIN).not.toContain("/logs");
+    expect(ROLE_ROUTES.DIRECTOR).toContain("/analytics");
+    expect(ROLE_ROUTES.DIRECTOR).toContain("/data-transfer");
+    expect(ROLE_ROUTES.DIRECTOR).not.toContain("/logs");
     expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/data-transfer");
     expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/analytics");
     expect(ROLE_ROUTES.SUPER_ADMIN).toContain("/logs");
@@ -87,6 +94,7 @@ describe("Central permission contract", () => {
   it("normalizes Central role spelling and ignores unknown permissions", () => {
     expect(normalizeAppRole("super admin")).toBe("SUPER_ADMIN");
     expect(normalizeAppRole("super-admin")).toBe("SUPER_ADMIN");
+    expect(normalizeAppRole("director")).toBe("DIRECTOR");
     expect(normalizeAppRole("owner")).toBeNull();
     expect(normalizePermissions(["idp.read", "unknown", "idp.read"])).toEqual([
       "idp.read",
@@ -115,40 +123,25 @@ describe("Central employee directory", () => {
 
   it("keeps directory scope role-based", () => {
     expect(canAccessAllStaffUnits("ADMIN")).toBe(false);
+    expect(canAccessAllStaffUnits("DIRECTOR")).toBe(true);
     expect(canAccessAllStaffUnits("SUPER_ADMIN")).toBe(true);
   });
 
-  it("allows MADLABS and directors to view all activities", () => {
-    expect(
-      canAccessAllStaffActivities({
-        unit: "MWS MAD Labs",
-        job_position: "Software Engineer",
-        job_level: "Staff",
-      }),
-    ).toBe(true);
-    expect(
-      canAccessAllStaffActivities({
-        unit: "Secondary School",
-        job_position: "Director of School",
-        job_level: "Leadership",
-      }),
-    ).toBe(true);
-  });
-
-  it("limits heads to activities in their own unit regardless of role", () => {
+  it("limits admins to their unit and lets directors cross units", () => {
     const head = {
       unit: "Secondary School",
       unit_id: "unit-secondary",
       job_position: "Head of Secondary",
       job_level: "Head",
     };
-    expect(canAccessAllStaffActivities(head)).toBe(false);
     expect(canAccessStaffActivity(head, "unit-secondary")).toBe(true);
     expect(canAccessStaffActivity(head, "unit-primary")).toBe(false);
+    expect(canAccessStaffActivity(head, "unit-primary", "DIRECTOR")).toBe(true);
     expect(canAccessStaffActivity(null, "unit-primary")).toBe(false);
     expect(canReviewIdpRequest("ADMIN", head, "unit-secondary")).toBe(true);
     expect(canReviewIdpRequest("ADMIN", head, "unit-primary")).toBe(false);
     expect(canReviewIdpRequest("USER", head, "unit-secondary")).toBe(true);
+    expect(canReviewIdpRequest("DIRECTOR", head, "unit-primary")).toBe(true);
     expect(canReviewIdpRequest("SUPER_ADMIN", null, "unit-primary")).toBe(true);
   });
 });

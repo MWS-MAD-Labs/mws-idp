@@ -43,7 +43,13 @@ export type AdminAnalyticsData = {
   categories: AnalyticsCategory[];
   trend: AnalyticsTrend[];
   staff: AnalyticsStaff[];
-  scope: { allUnits: boolean; label: string };
+  scope: {
+    allUnits: boolean;
+    canFilterUnits: boolean;
+    unitId: string | null;
+    units: Array<{ id: string; label: string }>;
+    label: string;
+  };
   period: {
     type: DashboardPeriod;
     value: string;

@@ -1,5 +1,6 @@
 import type { AuthIdentity } from "../lib/auth";
 import {
+  canAccessAllStaffUnits,
   canReviewIdpRequest,
   lookupCentralEmployee,
 } from "../lib/central-access";
@@ -343,7 +344,7 @@ export async function listReviewRequests(
   const where = {
     centralOrganizationId: identity.organizationId,
     status: input.status.toUpperCase() as "PENDING" | "APPROVED" | "REJECTED",
-    ...(identity.role === "SUPER_ADMIN" ? {} : { requesterUnitId: unitId }),
+    ...(canAccessAllStaffUnits(identity.role) ? {} : { requesterUnitId: unitId }),
   };
   const [requests, total] = await prisma.$transaction([
     prisma.idpChangeRequest.findMany({

@@ -3,7 +3,6 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AppEnv } from "../lib/auth";
 import {
-  canAccessAllStaffActivities,
   canAccessAllStaffUnits,
   canAccessStaffActivity,
   listCentralEmployees,
@@ -75,6 +74,7 @@ const analyticsQuerySchema = z
   .object({
     period: z.enum(DASHBOARD_PERIODS).default("yearly"),
     value: z.string().trim().min(1).max(32).optional(),
+    unitId: z.string().trim().min(1).max(191).optional(),
   })
   .superRefine((value, context) => {
     try {
@@ -132,12 +132,16 @@ adminRoutes.get(
   zValidator("query", analyticsQuerySchema),
   async (context) => {
     const identity = context.get("auth");
-    if (identity.role !== "ADMIN" && identity.role !== "SUPER_ADMIN") {
+    if (
+      identity.role !== "ADMIN" &&
+      identity.role !== "DIRECTOR" &&
+      identity.role !== "SUPER_ADMIN"
+    ) {
       return context.json(
         {
           error: {
             code: "analytics_forbidden",
-            message: "Only Admin and Super Admin can view staff analytics",
+            message: "Only Admin, Director, and Super Admin can view staff analytics",
           },
         },
         403,
@@ -165,9 +169,18 @@ adminRoutes.get(
   zValidator("query", exportQuerySchema),
   async (context) => {
     const identity = context.get("auth");
-    if (identity.role !== "ADMIN" && identity.role !== "SUPER_ADMIN") {
+    if (
+      identity.role !== "ADMIN" &&
+      identity.role !== "DIRECTOR" &&
+      identity.role !== "SUPER_ADMIN"
+    ) {
       return context.json(
-        { error: { code: "export_forbidden", message: "Only Admin can export IDP data" } },
+        {
+          error: {
+            code: "export_forbidden",
+            message: "Only Admin, Director, and Super Admin can export IDP data",
+          },
+        },
         403,
       );
     }
@@ -324,9 +337,7 @@ adminRoutes.get(
     const identity = context.get("auth");
     const query = context.req.valid("query");
     const viewer = await lookupCentralEmployee(identity.personId);
-    const canViewAllActivities = canAccessAllStaffActivities(viewer);
-    const canViewAllDirectoryUnits =
-      canAccessAllStaffUnits(identity.role) || canViewAllActivities;
+    const canViewAllDirectoryUnits = canAccessAllStaffUnits(identity.role);
     if (query.allUnits && !canViewAllDirectoryUnits) {
       return context.json(
         {
@@ -358,7 +369,9 @@ adminRoutes.get(
       unitId,
     });
     const activityPersonIds = employees.data
-      .filter((employee) => canAccessStaffActivity(viewer, employee.unit_id))
+      .filter((employee) =>
+        canAccessStaffActivity(viewer, employee.unit_id, identity.role)
+      )
       .map((employee) => employee.person_id);
     const activity = await getActivitySummaryByPersonIds(
       identity.organizationId,
@@ -368,7 +381,7 @@ adminRoutes.get(
     return context.json({
       data: employees.data.map((employee) => ({
         ...employee,
-        idp: canAccessStaffActivity(viewer, employee.unit_id)
+        idp: canAccessStaffActivity(viewer, employee.unit_id, identity.role)
           ? (activity.get(employee.person_id) ?? {
               entryCount: 0,
               durationMinutes: 0,
@@ -404,7 +417,7 @@ adminRoutes.get(
         404,
       );
     }
-    if (!canAccessAllStaffActivities(viewer)) {
+    if (!canAccessAllStaffUnits(identity.role)) {
       const viewerUnitId = staffDirectoryUnitId(viewer, false);
       if (!viewerUnitId) {
         return context.json(
@@ -417,7 +430,7 @@ adminRoutes.get(
           409,
         );
       }
-      if (!canAccessStaffActivity(viewer, employee.unit_id)) {
+      if (!canAccessStaffActivity(viewer, employee.unit_id, identity.role)) {
         return context.json(
           {
             error: {

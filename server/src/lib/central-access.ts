@@ -198,28 +198,11 @@ export function staffDirectoryUnitId(
 }
 
 export function canAccessAllStaffUnits(role: AppRole): boolean {
-  return role === "SUPER_ADMIN";
+  return role === "DIRECTOR" || role === "SUPER_ADMIN";
 }
 
 function normalizedStaffLabel(value: string): string {
   return value.trim().toLowerCase().replace(/[\s_-]+/g, " ");
-}
-
-export function canAccessAllStaffActivities(
-  employee: Pick<
-    EmployeeProfile,
-    "unit" | "job_position" | "job_level"
-  > | null,
-): boolean {
-  if (!employee) return false;
-  const compactUnit = normalizedStaffLabel(employee.unit).replaceAll(" ", "");
-  const leadership = [employee.job_position, employee.job_level].map(
-    normalizedStaffLabel,
-  );
-  return (
-    compactUnit.includes("madlabs") ||
-    leadership.some((value) => /(^| )(director|direktur)( |$)/.test(value))
-  );
 }
 
 export function canAccessStaffActivity(
@@ -228,8 +211,9 @@ export function canAccessStaffActivity(
     "unit" | "unit_id" | "job_position" | "job_level"
   > | null,
   targetUnitId: string,
+  role?: AppRole,
 ): boolean {
-  if (canAccessAllStaffActivities(viewer)) return true;
+  if (role && canAccessAllStaffUnits(role)) return true;
   const viewerUnitId = viewer?.unit_id.trim();
   return Boolean(viewerUnitId && targetUnitId.trim() === viewerUnitId);
 }
@@ -239,7 +223,7 @@ export function canReviewIdpRequest(
   viewer: Pick<EmployeeProfile, "unit_id" | "job_position" | "job_level"> | null,
   requesterUnitId: string,
 ): boolean {
-  if (role === "SUPER_ADMIN") return true;
+  if (canAccessAllStaffUnits(role)) return true;
   const sameUnit = Boolean(
     viewer?.unit_id.trim() &&
       viewer.unit_id.trim() === requesterUnitId.trim(),
@@ -251,7 +235,7 @@ export function canReviewIdpRequest(
   const isHead = leadership.some((value) =>
     /(^| )(head|kepala)( |$)/.test(value),
   );
-  return role === "ADMIN" || isHead;
+  return role === "ADMIN" || role === "DIRECTOR" || isHead;
 }
 
 export async function lookupCentralEmployee(

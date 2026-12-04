@@ -1,5 +1,4 @@
 import {
-  Activity,
   Building2,
   ChevronDown,
   ChevronLeft,
@@ -10,7 +9,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/auth";
 import { apiRequest } from "../../lib/api";
 
@@ -48,15 +47,6 @@ type LoadState = "loading" | "ready" | "error";
 
 const PAGE_SIZE = 20;
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
 function formatDuration(minutes: number) {
   if (minutes === 0) return "0 hr";
   if (minutes < 60) return `${minutes} min`;
@@ -86,8 +76,7 @@ export default function User() {
   const canSeeAllUnits =
     auth.status === "authenticated" && auth.session.canViewAllStaffUnits;
   const canSeeAllActivities =
-    auth.status === "authenticated" &&
-    auth.session.canViewAllStaffActivities;
+    auth.status === "authenticated" && auth.session.canViewAllStaffActivities;
   const [seeAllUnits, setSeeAllUnits] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("ACTIVE");
   const [search, setSearch] = useState("");
@@ -103,6 +92,7 @@ export default function User() {
   const [state, setState] = useState<LoadState>("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (search.trim() === debouncedSearch) return;
@@ -134,7 +124,8 @@ export default function User() {
         setState("ready");
       })
       .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
         setErrorMessage(
           error instanceof Error
             ? error.message
@@ -198,7 +189,9 @@ export default function User() {
         </header>
 
         <div className="border-b border-stone-200 bg-stone-50/70 px-5 py-5 sm:px-6 lg:px-8">
-          <div className={`grid gap-4 ${canSeeAllUnits ? "lg:grid-cols-[minmax(240px,1.4fr)_minmax(190px,1fr)_minmax(160px,0.7fr)]" : "lg:grid-cols-[minmax(240px,1.4fr)_minmax(160px,0.7fr)]"}`}>
+          <div
+            className={`grid gap-4 ${canSeeAllUnits ? "lg:grid-cols-[minmax(240px,1.4fr)_minmax(190px,1fr)_minmax(160px,0.7fr)]" : "lg:grid-cols-[minmax(240px,1.4fr)_minmax(160px,0.7fr)]"}`}
+          >
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-stone-800">
                 Search staff
@@ -219,29 +212,29 @@ export default function User() {
             </label>
 
             {canSeeAllUnits ? (
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-stone-800">
-                Unit scope
-              </legend>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-stone-300 bg-white px-3 py-2 transition-colors hover:bg-stone-50 focus-within:border-brand-600 focus-within:ring-3 focus-within:ring-brand-100">
-                <input
-                  type="checkbox"
-                  checked={seeAllUnits}
-                  onChange={(event) => changeUnitScope(event.target.checked)}
-                  className="size-4 shrink-0 accent-brand-700"
-                />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-stone-900">
-                    Show all units
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold text-stone-800">
+                  Unit scope
+                </legend>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-stone-300 bg-white px-3 py-2 transition-colors hover:bg-stone-50 focus-within:border-brand-600 focus-within:ring-3 focus-within:ring-brand-100">
+                  <input
+                    type="checkbox"
+                    checked={seeAllUnits}
+                    onChange={(event) => changeUnitScope(event.target.checked)}
+                    className="size-4 shrink-0 accent-brand-700"
+                  />
+                  <span className="flex min-w-0 items-center justify-between gap-4">
+                    <span className="text-sm font-semibold text-stone-900">
+                      Show all units
+                    </span>
+                    <span className="shrink-0 text-xs text-stone-500 text-">
+                      {seeAllUnits
+                        ? "All units selected"
+                        : (ownUnit ?? "Unit not available")}
+                    </span>
                   </span>
-                  <span className="block truncate text-xs text-stone-500">
-                    {seeAllUnits
-                      ? "All units selected"
-                      : (ownUnit ?? "Unit not available")}
-                  </span>
-                </span>
-              </label>
-            </fieldset>
+                </label>
+              </fieldset>
             ) : null}
 
             <label className="block">
@@ -307,10 +300,8 @@ export default function User() {
                       "Staff",
                       "Unit",
                       "Position",
-                      "Employment",
                       "IDP Activity",
                       "Status",
-                      "Actions",
                     ].map((column) => (
                       <th
                         key={column}
@@ -353,22 +344,37 @@ export default function User() {
                     staff.map((member) => (
                       <tr
                         key={member.person_id}
-                        className="group hover:bg-stone-50/70"
+                        onClick={() => {
+                          if (member.idp) {
+                            navigate(
+                              `/staff/activities/${encodeURIComponent(member.person_id)}`,
+                            );
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (
+                            member.idp &&
+                            (event.key === "Enter" || event.key === " ")
+                          ) {
+                            event.preventDefault();
+                            navigate(
+                              `/staff/activities/${encodeURIComponent(member.person_id)}`,
+                            );
+                          }
+                        }}
+                        role="link"
+                        tabIndex={member.idp ? 0 : -1}
+                        className={`group transition-colors ${
+                          member.idp
+                            ? "cursor-pointer hover:bg-stone-50 focus-visible:bg-stone-50"
+                            : ""
+                        }`}
                       >
                         <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                           <div className="flex items-center gap-3">
-                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-xs font-bold text-brand-800">
-                              {initials(member.full_name) || "—"}
-                            </span>
                             <div className="min-w-0">
                               <p className="font-semibold text-stone-950">
                                 {member.full_name}
-                              </p>
-                              <p className="mt-0.5 text-sm text-stone-600">
-                                {member.email}
-                              </p>
-                              <p className="mt-0.5 text-xs text-stone-500">
-                                ID {member.employee_id}
                               </p>
                             </div>
                           </div>
@@ -385,16 +391,14 @@ export default function User() {
                           </p>
                         </td>
                         <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
-                          <p className="text-sm text-stone-800">
-                            {member.employment_type.replaceAll("_", " ") || "—"}
-                          </p>
-                        </td>
-                        <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
                           {member.idp ? (
                             <>
                               <p className="text-sm font-semibold tabular-nums text-stone-900">
-                                {member.idp.entryCount} {member.idp.entryCount === 1 ? "activity" : "activities"} ·{" "}
-                                {formatDuration(member.idp.durationMinutes)}
+                                {member.idp.entryCount}{" "}
+                                {member.idp.entryCount === 1
+                                  ? "activity"
+                                  : "activities"}{" "}
+                                · {formatDuration(member.idp.durationMinutes)}
                               </p>
                               <p className="mt-1 text-xs text-stone-500">
                                 {formatDate(member.idp.lastUpdatedAt)}
@@ -416,22 +420,6 @@ export default function User() {
                           >
                             {statusLabel(member.status)}
                           </span>
-                        </td>
-                        <td className="border-b border-stone-100 px-5 py-4 group-last:border-b-0">
-                          {member.idp ? (
-                            <Link
-                              to={`/staff/activities/${encodeURIComponent(member.person_id)}`}
-                              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-                              aria-label={`View ${member.full_name}'s IDP activity`}
-                            >
-                              <Activity aria-hidden="true" className="size-4" />
-                              View
-                            </Link>
-                          ) : (
-                            <span className="text-sm font-medium text-stone-400">
-                              Unavailable
-                            </span>
-                          )}
                         </td>
                       </tr>
                     ))

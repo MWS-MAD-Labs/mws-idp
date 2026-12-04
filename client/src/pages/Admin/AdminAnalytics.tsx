@@ -1,14 +1,13 @@
 import {
   AlertCircle,
-  ArrowUpRight,
   ChartNoAxesCombined,
+  ChevronDown,
   Clock3,
   ListChecks,
   RefreshCcw,
   UsersRound,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { PeriodFilter } from "../../components/dashboard/PeriodFilter";
 import type {
   AdminAnalyticsData,
@@ -27,6 +26,7 @@ import {
 type LoadState = "loading" | "ready" | "error";
 type ChartMetric = "duration" | "entries";
 type CategoryFilter = IdpCategory | "all";
+type StaffSort = "most" | "least";
 
 function formatNumber(value: number, maximumFractionDigits = 0) {
   return new Intl.NumberFormat("id-ID", { maximumFractionDigits }).format(value);
@@ -242,16 +242,20 @@ function TrendChart({
 export default function AdminAnalytics() {
   const [period, setPeriod] = useState<DashboardPeriod>("yearly");
   const [selectedValue, setSelectedValue] = useState("");
+  const [selectedUnitId, setSelectedUnitId] = useState("");
   const [data, setData] = useState<AdminAnalyticsData | null>(null);
   const [state, setState] = useState<LoadState>("loading");
   const [attempt, setAttempt] = useState(0);
   const [metric, setMetric] = useState<ChartMetric>("duration");
   const [category, setCategory] = useState<CategoryFilter>("all");
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
+  const [staffSort, setStaffSort] = useState<StaffSort>("most");
 
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ period });
     if (selectedValue) query.set("value", selectedValue);
+    if (selectedUnitId) query.set("unitId", selectedUnitId);
     void apiRequest<{ data: AdminAnalyticsData }>(
       `/api/admin/analytics?${query.toString()}`,
       { signal: controller.signal },
@@ -266,34 +270,44 @@ export default function AdminAnalytics() {
         setState("error");
       });
     return () => controller.abort();
-  }, [attempt, period, selectedValue]);
+  }, [attempt, period, selectedUnitId, selectedValue]);
 
   function changePeriod(nextPeriod: DashboardPeriod) {
     if (nextPeriod === period || !data) return;
     setState("loading");
+    setSelectedStaffId(null);
     setPeriod(nextPeriod);
     setSelectedValue(data.periods.current[nextPeriod]);
   }
 
   function changePeriodValue(nextValue: string) {
     setState("loading");
+    setSelectedStaffId(null);
     setSelectedValue(nextValue);
+  }
+
+  function changeUnit(nextUnitId: string) {
+    setState("loading");
+    setSelectedStaffId(null);
+    setSelectedUnitId(nextUnitId);
   }
 
   const rankedStaff = useMemo(
     () =>
       data
         ? [...data.staff]
-            .filter((staff) => metricValue(staff, category, "entries") > 0)
             .sort(
               (left, right) =>
-                metricValue(right, category, metric) -
-                  metricValue(left, category, metric) ||
-                right.entries - left.entries,
+                (staffSort === "most"
+                  ? right.entries - left.entries
+                  : left.entries - right.entries) ||
+                (staffSort === "most"
+                  ? right.durationMinutes - left.durationMinutes
+                  : left.durationMinutes - right.durationMinutes) ||
+                left.name.localeCompare(right.name),
             )
-            .slice(0, 10)
         : [],
-    [category, data, metric],
+    [data, staffSort],
   );
 
   const units = useMemo(() => {
@@ -324,6 +338,24 @@ export default function AdminAnalytics() {
         left.unit.localeCompare(right.unit),
     );
   }, [category, data, metric]);
+
+  const showUnitParticipation = units.length > 1;
+  const selectedStaff =
+    data?.staff.find((staff) => staff.personId === selectedStaffId) ?? null;
+  const chartData = useMemo(() => {
+    if (!data || !selectedStaff) return data;
+    return {
+      ...data,
+      categories: data.categories.map((categorySummary) => {
+        const staffCategory = selectedStaff.categories[categorySummary.category];
+        return {
+          ...categorySummary,
+          ...staffCategory,
+          staffCount: staffCategory.entries > 0 ? 1 : 0,
+        };
+      }),
+    };
+  }, [data, selectedStaff]);
 
   const categoryCopy = category === "all" ? "All categories" : categoryLabel(category);
   const isInitialLoading = state === "loading" && !data;
@@ -368,6 +400,35 @@ export default function AdminAnalytics() {
           onPeriodChange={changePeriod}
           onValueChange={changePeriodValue}
         />
+
+        {data?.scope.canFilterUnits ? (
+          <div className="flex border-b border-stone-200 px-5 py-4 sm:justify-end sm:px-6 lg:px-8">
+            <label className="grid w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 text-sm font-medium text-stone-700 sm:flex sm:w-auto">
+              <span className="shrink-0">Unit</span>
+              <span className="relative min-w-0 flex-1 sm:min-w-72">
+                <select
+                  value={selectedUnitId}
+                  disabled={state === "loading"}
+                  onChange={(event) => changeUnit(event.target.value)}
+                  className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-base text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-wait disabled:bg-stone-50"
+                >
+                  <option value="">All units</option>
+                  {data.scope.units.map((unit) => (
+                    <option key={unit.id} value={unit.id}>
+                      {unit.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  size={16}
+                  strokeWidth={1.8}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500"
+                />
+              </span>
+            </label>
+          </div>
+        ) : null}
 
         {state === "error" ? (
           <div className="grid place-items-center px-6 py-20 text-center">
@@ -422,12 +483,29 @@ export default function AdminAnalytics() {
                   <section className="px-5 py-7 sm:px-6 lg:px-8" aria-labelledby="category-distribution-title">
                     <div className="mb-6 flex items-center justify-between gap-4">
                       <div>
-                        <h2 id="category-distribution-title" className="text-base font-bold text-stone-950">Category distribution</h2>
-                        <p className="mt-1 text-sm text-stone-500">Select a category to filter the tables below.</p>
+                        <h2 id="category-distribution-title" className="text-base font-bold text-stone-950">
+                          Category distribution{selectedStaff ? ` · ${selectedStaff.name}` : ""}
+                        </h2>
+                        <p className="mt-1 text-sm text-stone-500">
+                          {selectedStaff
+                            ? "Showing this staff member's activity by category."
+                            : "Select a staff member below to inspect their category mix."}
+                        </p>
                       </div>
-                      {category !== "all" ? <button type="button" onClick={() => setCategory("all")} className="text-xs font-semibold text-brand-700 hover:text-brand-900">Clear</button> : null}
+                      {category !== "all" || selectedStaff ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCategory("all");
+                            setSelectedStaffId(null);
+                          }}
+                          className="text-xs font-semibold text-brand-700 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                        >
+                          Clear
+                        </button>
+                      ) : null}
                     </div>
-                    <DonutChart data={data} metric={metric} selected={category} onSelect={setCategory} />
+                    <DonutChart data={chartData ?? data} metric={metric} selected={category} onSelect={setCategory} />
                   </section>
 
                   <section className="min-w-0 border-t border-stone-200 px-5 py-7 sm:px-6 lg:px-8 xl:border-t-0" aria-labelledby="activity-trend-title">
@@ -439,56 +517,98 @@ export default function AdminAnalytics() {
                   </section>
                 </div>
 
-                <div className="grid xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)] xl:divide-x xl:divide-stone-200">
-                  <section className="overflow-hidden px-5 py-7 sm:px-6 lg:px-8" aria-labelledby="unit-performance-title">
-                    <div className="mb-5 flex items-end justify-between gap-4">
-                      <div>
-                        <h2 id="unit-performance-title" className="text-base font-bold text-stone-950">Unit participation</h2>
-                        <p className="mt-1 text-sm text-stone-500">{categoryCopy} · ranked by {metric === "duration" ? "learning time" : "activities"}</p>
+                <div className={showUnitParticipation ? "grid xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)] xl:divide-x xl:divide-stone-200" : ""}>
+                  {showUnitParticipation ? (
+                    <section className="overflow-hidden px-5 py-7 sm:px-6 lg:px-8" aria-labelledby="unit-participation-title">
+                      <div className="mb-5 flex items-end justify-between gap-4">
+                        <div>
+                          <h2 id="unit-participation-title" className="text-base font-bold text-stone-950">Unit participation</h2>
+                          <p className="mt-1 text-sm text-stone-500">{categoryCopy} · ranked by {metric === "duration" ? "learning time" : "activities"}</p>
+                        </div>
+                        <span className="shrink-0 text-xs text-stone-500">{units.length} units</span>
                       </div>
-                      <span className="text-xs text-stone-500">{units.length} units</span>
-                    </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[620px] text-left text-sm">
-                        <thead className="border-y border-stone-200 bg-stone-50 text-xs text-stone-500">
-                          <tr><th className="px-3 py-3 font-semibold">Unit</th><th className="px-3 py-3 font-semibold">Participation</th><th className="px-3 py-3 text-right font-semibold">Activities</th><th className="px-3 py-3 text-right font-semibold">Time</th></tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100">
-                          {units.map((unit) => {
-                            const rate = unit.staff > 0 ? (unit.active / unit.staff) * 100 : 0;
-                            return (
-                              <tr key={unit.unit}>
-                                <td className="px-3 py-3 font-semibold text-stone-900">{unit.unit}</td>
-                                <td className="px-3 py-3">
-                                  <div className="flex items-center gap-3"><span className="w-16 text-xs tabular-nums text-stone-600">{unit.active}/{unit.staff}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-100"><span className="block h-full rounded-full bg-brand-600" style={{ width: `${rate}%` }} /></span></div>
-                                </td>
-                                <td className="px-3 py-3 text-right tabular-nums text-stone-700">{formatNumber(unit.entries)}</td>
-                                <td className="px-3 py-3 text-right font-semibold tabular-nums text-stone-900">{formatHours(unit.durationMinutes)}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </section>
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[620px] text-left text-sm">
+                          <thead className="border-y border-stone-200 bg-stone-50 text-xs text-stone-500">
+                            <tr><th className="px-3 py-3 font-semibold">Unit</th><th className="px-3 py-3 font-semibold">Participation</th><th className="px-3 py-3 text-right font-semibold">Activities</th><th className="px-3 py-3 text-right font-semibold">Time</th></tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100">
+                            {units.map((unit) => {
+                              const rate = unit.staff > 0 ? (unit.active / unit.staff) * 100 : 0;
+                              return (
+                                <tr key={unit.unit}>
+                                  <td className="px-3 py-3 font-semibold text-stone-900">{unit.unit}</td>
+                                  <td className="px-3 py-3">
+                                    <div className="flex items-center gap-3"><span className="w-16 text-xs tabular-nums text-stone-600">{unit.active}/{unit.staff}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-100"><span className="block h-full rounded-full bg-brand-600" style={{ width: `${rate}%` }} /></span></div>
+                                  </td>
+                                  <td className="px-3 py-3 text-right tabular-nums text-stone-700">{formatNumber(unit.entries)}</td>
+                                  <td className="px-3 py-3 text-right font-semibold tabular-nums text-stone-900">{formatHours(unit.durationMinutes)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  ) : null}
 
-                  <section className="border-t border-stone-200 px-5 py-7 sm:px-6 lg:px-8 xl:border-t-0" aria-labelledby="top-staff-title">
-                    <div className="mb-5">
-                      <h2 id="top-staff-title" className="text-base font-bold text-stone-950">Top staff</h2>
-                      <p className="mt-1 text-sm text-stone-500">{categoryCopy} · top 10 in this period</p>
+                  <section className={`border-t border-stone-200 px-5 py-7 sm:px-6 lg:px-8 ${showUnitParticipation ? "xl:border-t-0" : ""}`} aria-labelledby="top-staff-title">
+                    <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <h2 id="top-staff-title" className="text-base font-bold text-stone-950">Top staff</h2>
+                        <p className="mt-1 text-sm text-stone-500">All staff · select one to update the pie chart</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 sm:justify-end">
+                        <span className="shrink-0 text-xs text-stone-500">{rankedStaff.length} staff</span>
+                        <label>
+                          <span className="sr-only">Sort activities</span>
+                          <span className="relative block">
+                            <select
+                              value={staffSort}
+                              onChange={(event) => setStaffSort(event.target.value as StaffSort)}
+                              className="min-h-10 appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-9 text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
+                            >
+                              <option value="most">Most to least</option>
+                              <option value="least">Least to most</option>
+                            </select>
+                            <ChevronDown
+                              aria-hidden="true"
+                              size={15}
+                              strokeWidth={1.8}
+                              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500"
+                            />
+                          </span>
+                        </label>
+                      </div>
                     </div>
                     <ol className="divide-y divide-stone-100">
-                      {rankedStaff.map((staff, index) => (
-                        <li key={staff.personId}>
-                          <Link to={`/staff/activities/${encodeURIComponent(staff.personId)}`} className="grid min-h-16 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
-                            <span className="text-sm font-bold tabular-nums text-stone-400">{index + 1}</span>
-                            <span className="min-w-0"><span className="block truncate text-sm font-semibold text-stone-900">{staff.name}</span><span className="mt-0.5 block truncate text-xs text-stone-500">{staff.unit}</span></span>
-                            <span className="flex items-center gap-2 text-right"><span><span className="block text-sm font-bold tabular-nums text-brand-900">{metric === "duration" ? formatHours(metricValue(staff, category, metric)) : formatNumber(metricValue(staff, category, metric))}</span><span className="mt-0.5 block text-xs text-stone-500">{metricValue(staff, category, "entries")} activities</span></span><ArrowUpRight aria-hidden="true" className="size-4 text-stone-400" /></span>
-                          </Link>
-                        </li>
-                      ))}
+                      {rankedStaff.map((staff, index) => {
+                        const isSelected = selectedStaffId === staff.personId;
+                        return (
+                          <li key={staff.personId}>
+                            <button
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => {
+                                setCategory("all");
+                                setSelectedStaffId(isSelected ? null : staff.personId);
+                              }}
+                              className="grid min-h-16 w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 aria-pressed:bg-brand-50"
+                            >
+                              <span className="text-sm font-bold tabular-nums text-stone-400">{index + 1}</span>
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-semibold text-stone-900">{staff.name}</span>
+                                <span className="mt-0.5 block truncate text-xs text-stone-500">{staff.unit}</span>
+                              </span>
+                              <span className="text-right">
+                                <span className="block text-sm font-bold tabular-nums text-brand-900">{formatNumber(staff.entries)} activities</span>
+                                <span className="mt-0.5 block text-xs text-stone-500">{formatHours(staff.durationMinutes)}</span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ol>
-                    {rankedStaff.length === 0 ? <p className="py-10 text-center text-sm text-stone-500">No staff activity for this category.</p> : null}
                   </section>
                 </div>
               </>

@@ -11,7 +11,7 @@ export const APP_PERMISSIONS = [
 ] as const;
 
 export type AppPermission = (typeof APP_PERMISSIONS)[number];
-export type AppRole = "USER" | "ADMIN" | "SUPER_ADMIN";
+export type AppRole = "USER" | "ADMIN" | "DIRECTOR" | "SUPER_ADMIN";
 
 export const PERMISSION_MANIFEST = [
   {
@@ -61,6 +61,7 @@ const USER_PERMISSIONS = [
 export const ROLE_PERMISSIONS: Record<AppRole, readonly AppPermission[]> = {
   USER: USER_PERMISSIONS,
   ADMIN: [...USER_PERMISSIONS, "staff.read"],
+  DIRECTOR: [...USER_PERMISSIONS, "staff.read"],
   SUPER_ADMIN: APP_PERMISSIONS,
 };
 
@@ -74,6 +75,19 @@ export const ROLE_ROUTES: Record<AppRole, readonly string[]> = {
     "/requests",
   ],
   ADMIN: [
+    "/",
+    "/history",
+    "/history/input",
+    "/history/input/:id",
+    "/history/input/:id/edit",
+    "/staff",
+    "/requests",
+    "/staff/activities",
+    "/staff/activities/:id",
+    "/analytics",
+    "/data-transfer",
+  ],
+  DIRECTOR: [
     "/",
     "/history",
     "/history/input",
@@ -116,6 +130,7 @@ export function normalizeAppRole(value: string): AppRole | null {
   const normalized = value.trim().toUpperCase().replace(/[\s-]+/g, "_");
   return normalized === "USER" ||
     normalized === "ADMIN" ||
+    normalized === "DIRECTOR" ||
     normalized === "SUPER_ADMIN"
     ? normalized
     : null;

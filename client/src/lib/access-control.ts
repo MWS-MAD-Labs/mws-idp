@@ -9,7 +9,7 @@ export const APP_PERMISSIONS = [
 ] as const;
 
 export type AppPermission = (typeof APP_PERMISSIONS)[number];
-export type AppRole = "USER" | "ADMIN" | "SUPER_ADMIN";
+export type AppRole = "USER" | "ADMIN" | "DIRECTOR" | "SUPER_ADMIN";
 
 export function hasPermission(
   permissions: readonly string[],

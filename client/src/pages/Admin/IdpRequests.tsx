@@ -189,11 +189,15 @@ function RequestReviewModal({
                 {requestTypeLabel(request.type)}
               </span>
             </div>
-            <h2 id="request-review-title" className="mt-3 text-xl font-bold text-brand-900">
-              IDP request details
+            <h2
+              id="request-review-title"
+              className="mt-3 text-xl font-bold text-brand-900"
+            >
+              Edit request details
             </h2>
             <p className="mt-1 text-sm text-stone-600">
-              Review the current record and the requested change before making a decision.
+              Review the current record and the requested change before making a
+              decision.
             </p>
           </div>
           <button
@@ -212,19 +216,29 @@ function RequestReviewModal({
           <section className="grid gap-4 rounded-xl border border-stone-200 p-4 text-sm sm:grid-cols-3">
             <div className="min-w-0">
               <p className="text-xs font-medium text-stone-500">Requester</p>
-              <p className="mt-1 truncate font-semibold text-stone-900">{request.requesterName}</p>
-              <p className="mt-0.5 truncate text-xs text-stone-500">{request.requesterEmail}</p>
+              <p className="mt-1 truncate font-semibold text-stone-900">
+                {request.requesterName}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-stone-500">
+                {request.requesterEmail}
+              </p>
             </div>
             <div>
               <p className="text-xs font-medium text-stone-500">Submitted</p>
-              <p className="mt-1 font-medium text-stone-800">{formatDate(request.createdAt)}</p>
+              <p className="mt-1 font-medium text-stone-800">
+                {formatDate(request.createdAt)}
+              </p>
             </div>
             <div>
               <p className="text-xs font-medium text-stone-500">
                 {isPending ? "Review deadline" : "Reviewed"}
               </p>
               <p className="mt-1 font-medium text-stone-800">
-                {formatDate(isPending ? request.expiresAt : (request.reviewedAt ?? request.expiresAt))}
+                {formatDate(
+                  isPending
+                    ? request.expiresAt
+                    : (request.reviewedAt ?? request.expiresAt),
+                )}
               </p>
             </div>
           </section>
@@ -238,7 +252,10 @@ function RequestReviewModal({
             />
 
             <div className="grid place-items-center text-brand-600">
-              <ArrowRight aria-hidden="true" className="size-5 rotate-90 md:rotate-0" />
+              <ArrowRight
+                aria-hidden="true"
+                className="size-5 rotate-90 md:rotate-0"
+              />
             </div>
 
             {request.type === "edit" &&
@@ -258,9 +275,12 @@ function RequestReviewModal({
                   <span className="mx-auto grid size-11 place-items-center rounded-full bg-red-100 text-red-700">
                     <Trash2 aria-hidden="true" className="size-5" />
                   </span>
-                  <p className="mt-4 font-semibold text-red-900">Record will be deleted</p>
+                  <p className="mt-4 font-semibold text-red-900">
+                    Record will be deleted
+                  </p>
                   <p className="mt-2 text-sm leading-6 text-red-700">
-                    Approving this request permanently removes the IDP record and its documents.
+                    Approving this request permanently removes the IDP record
+                    and its documents.
                   </p>
                 </div>
               </section>
@@ -268,8 +288,14 @@ function RequestReviewModal({
           </div>
 
           <section className="rounded-xl border border-stone-200 bg-white p-4">
-            <label htmlFor={`review-message-${request.id}`} className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-              <MessageSquareText aria-hidden="true" className="size-4 text-brand-700" />
+            <label
+              htmlFor={`review-message-${request.id}`}
+              className="flex items-center gap-2 text-sm font-semibold text-stone-900"
+            >
+              <MessageSquareText
+                aria-hidden="true"
+                className="size-4 text-brand-700"
+              />
               {isPending ? "Message to requester" : "Review message"}
             </label>
             {isPending ? (
@@ -314,7 +340,14 @@ function RequestReviewModal({
                 onClick={() => onReview("rejected")}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {submitting ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <X aria-hidden="true" className="size-4" />}
+                {submitting ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-4 animate-spin"
+                  />
+                ) : (
+                  <X aria-hidden="true" className="size-4" />
+                )}
                 Reject
               </button>
               <button
@@ -323,7 +356,14 @@ function RequestReviewModal({
                 onClick={() => onReview("approved")}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Check aria-hidden="true" className="size-4" />}
+                {submitting ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-4 animate-spin"
+                  />
+                ) : (
+                  <Check aria-hidden="true" className="size-4" />
+                )}
                 Approve
               </button>
             </>
@@ -352,7 +392,11 @@ export default function IdpRequests() {
       .then((result) => setRequests(result.data))
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        toast.error(error instanceof Error ? error.message : "Could not load IDP requests.");
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Could not load Edit requests.",
+        );
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

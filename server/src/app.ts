@@ -5,7 +5,6 @@ import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./lib/auth";
 import {
-  canAccessAllStaffActivities,
   canAccessAllStaffUnits,
   canReviewIdpRequest,
   CentralUnavailableError,
@@ -86,10 +85,8 @@ app.get(appPath("/api/session"), async (context) => {
       source: identity.source,
       unit: employee?.unit ?? null,
       unitId: employee?.unit_id ?? null,
-      canViewAllStaffUnits:
-        canAccessAllStaffUnits(identity.role) ||
-        canAccessAllStaffActivities(employee),
-      canViewAllStaffActivities: canAccessAllStaffActivities(employee),
+      canViewAllStaffUnits: canAccessAllStaffUnits(identity.role),
+      canViewAllStaffActivities: canAccessAllStaffUnits(identity.role),
       canReviewIdpRequests: canReviewIdpRequest(
         identity.role,
         employee,

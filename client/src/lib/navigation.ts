@@ -44,7 +44,7 @@ export const administrationNavigation: NavigationItem[] = [
     icon: ChartPie,
   },
   {
-    label: "IDP Requests",
+    label: "Edit Requests",
     to: "/requests",
     permission: "idp.read",
     requiresReviewAccess: true,
