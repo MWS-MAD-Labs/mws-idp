@@ -5,6 +5,7 @@ export const APP_PERMISSIONS = [
   "idp.update",
   "idp.delete",
   "staff.read",
+  "staff.all.read",
   "audit.read",
 ] as const;
 

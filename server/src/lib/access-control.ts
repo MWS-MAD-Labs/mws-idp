@@ -7,6 +7,7 @@ export const APP_PERMISSIONS = [
   "idp.update",
   "idp.delete",
   "staff.read",
+  "staff.all.read",
   "audit.read",
 ] as const;
 
@@ -44,6 +45,11 @@ export const PERMISSION_MANIFEST = [
     requires: ["dashboard.read"],
   },
   {
+    key: "staff.all.read",
+    description: "View staff data and analytics across all units",
+    requires: ["staff.read"],
+  },
+  {
     key: "audit.read",
     description: "View the IDP system audit log",
     requires: ["staff.read"],
@@ -61,7 +67,7 @@ const USER_PERMISSIONS = [
 export const ROLE_PERMISSIONS: Record<AppRole, readonly AppPermission[]> = {
   USER: USER_PERMISSIONS,
   ADMIN: [...USER_PERMISSIONS, "staff.read"],
-  DIRECTOR: [...USER_PERMISSIONS, "staff.read"],
+  DIRECTOR: [...USER_PERMISSIONS, "staff.read", "staff.all.read"],
   SUPER_ADMIN: APP_PERMISSIONS,
 };
 
