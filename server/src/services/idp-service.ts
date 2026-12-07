@@ -71,7 +71,12 @@ function serializeEntry<T extends {
     expiresAt: Date;
     createdAt: Date;
   }>;
-}>(entry: T, documentsHidden = false) {
+}>(
+  entry: T,
+  options: {
+    documentDownloadUrl?: (entryId: string, documentId: string) => string;
+  } = {},
+) {
   const latestRequest = entry.changeRequests?.[0];
   const {
     changeRequests: _changeRequests,
@@ -89,7 +94,8 @@ function serializeEntry<T extends {
       mimeType: document.mimeType,
       sizeBytes: document.sizeBytes,
       uploadedAt: document.uploadedAt.toISOString(),
-      downloadUrl: `/api/idp/${entry.id}/documents/${document.id}/download`,
+      downloadUrl: options.documentDownloadUrl?.(entry.id, document.id) ??
+        `/api/idp/${entry.id}/documents/${document.id}/download`,
     })),
     latestRequest: latestRequest
       ? {
@@ -102,7 +108,6 @@ function serializeEntry<T extends {
           createdAt: latestRequest.createdAt.toISOString(),
         }
       : null,
-    ...(documentsHidden ? { documentsHidden: true } : {}),
   };
 }
 
@@ -144,6 +149,7 @@ export async function listEntriesForPerson(
   const [entries, total] = await prisma.$transaction([
     prisma.idpEntry.findMany({
       where,
+      include: { documents: { orderBy: { uploadedAt: "asc" } } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip,
       take: input.pageSize,
@@ -152,7 +158,12 @@ export async function listEntriesForPerson(
   ]);
 
   return paginatedEntries(
-    entries.map((entry) => serializeEntry(entry, true)),
+    entries.map((entry) =>
+      serializeEntry(entry, {
+        documentDownloadUrl: (entryId, documentId) =>
+          `/api/admin/staff/${encodeURIComponent(personId)}/activities/${entryId}/documents/${documentId}/download`,
+      })
+    ),
     total,
     input,
   );

@@ -326,6 +326,20 @@ export async function downloadDocument(
   entryId: string,
   documentId: string,
 ) {
+  return downloadDocumentForPerson(
+    identity,
+    identity.personId,
+    entryId,
+    documentId,
+  );
+}
+
+export async function downloadDocumentForPerson(
+  identity: AuthIdentity,
+  personId: string,
+  entryId: string,
+  documentId: string,
+) {
   const document = await prisma.idpDocument.findFirst({
     where: {
       id: documentId,
@@ -333,7 +347,7 @@ export async function downloadDocument(
       idpEntry: {
         id: entryId,
         centralOrganizationId: identity.organizationId,
-        centralPersonId: identity.personId,
+        centralPersonId: personId,
       },
     },
     include: {

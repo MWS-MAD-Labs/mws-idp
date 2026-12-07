@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import DocumentImagePreview from "../components/ui/DocumentImagePreview";
+import SupportingDocumentPreviewModal from "../components/ui/SupportingDocumentPreviewModal";
 import { apiRequest, apiUrl } from "../lib/api";
 import {
   categoryOptions,
@@ -36,6 +37,7 @@ export default function IdpForm() {
   const [activity, setActivity] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("");
   const [documents, setDocuments] = useState<IdpDocument[]>([]);
+  const [previewDocument, setPreviewDocument] = useState<IdpDocument | null>(null);
   const [latestRequest, setLatestRequest] = useState<IdpChangeRequestSummary | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -273,7 +275,7 @@ export default function IdpForm() {
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <a href={apiUrl(document.downloadUrl)} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-stone-900 underline-offset-4 hover:text-brand-800 hover:underline">{document.originalName}</a>
+                    <button type="button" onClick={() => setPreviewDocument(document)} className="block max-w-full truncate text-left text-sm font-medium text-stone-900 underline-offset-4 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">{document.originalName}</button>
                     <p className="mt-0.5 text-xs text-stone-500">{fileSize(document.sizeBytes)}</p>
                   </div>
                 </li>
@@ -317,6 +319,14 @@ export default function IdpForm() {
           ) : null}
         </div>
       </form>
+      <SupportingDocumentPreviewModal
+        isOpen={previewDocument !== null}
+        fileUrl={previewDocument ? apiUrl(previewDocument.downloadUrl) : ""}
+        fileName={previewDocument?.originalName ?? ""}
+        fileType={previewDocument?.mimeType ?? ""}
+        fileSize={previewDocument?.sizeBytes}
+        onClose={() => setPreviewDocument(null)}
+      />
     </div>
   );
 }

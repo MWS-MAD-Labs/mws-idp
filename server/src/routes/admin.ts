@@ -13,6 +13,7 @@ import {
   changeRequestListSchema,
   changeRequestParamSchema,
   changeRequestReviewSchema,
+  documentParamSchema,
   idpListQuerySchema,
   paginationSchema,
   personParamSchema,
@@ -42,8 +43,10 @@ import {
 import {
   AdminAnalyticsScopeError,
   getAdminAnalytics,
+  getStaffAnalytics,
 } from "../services/admin-analytics-service";
 import { DASHBOARD_PERIODS, periodDateRange } from "../lib/dashboard";
+import { downloadDocumentForPerson } from "../services/document-service";
 
 const adminRoutes = new Hono<AppEnv>();
 
@@ -87,6 +90,10 @@ const analyticsQuerySchema = z
       });
     }
   });
+
+const staffDocumentParamSchema = personParamSchema.extend(
+  documentParamSchema.shape,
+);
 
 const importBodyLimit = bodyLimit({
   maxSize: 16 * 1024 * 1024,
@@ -454,6 +461,95 @@ adminRoutes.get(
       unit: employee.unit,
     });
     return context.json({ employee, ...result });
+  },
+);
+
+adminRoutes.get(
+  "/staff/:personId/analytics",
+  requirePermission("staff.read"),
+  zValidator("param", personParamSchema),
+  zValidator("query", analyticsQuerySchema),
+  async (context) => {
+    const identity = context.get("auth");
+    const personId = context.req.valid("param").personId;
+    const [employee, viewer] = await Promise.all([
+      lookupCentralEmployee(personId),
+      lookupCentralEmployee(identity.personId),
+    ]);
+    if (!employee) {
+      return context.json(
+        { error: { code: "not_found", message: "Staff member not found" } },
+        404,
+      );
+    }
+    if (!canAccessStaffActivity(viewer, employee.unit_id, identity.role)) {
+      return context.json(
+        {
+          error: {
+            code: "staff_unit_forbidden",
+            message: "You can only access staff analytics from your permitted units",
+          },
+        },
+        403,
+      );
+    }
+    const query = context.req.valid("query");
+    return context.json({
+      data: await getStaffAnalytics(identity, employee, {
+        period: query.period,
+        value: query.value,
+      }),
+    });
+  },
+);
+
+adminRoutes.get(
+  "/staff/:personId/activities/:id/documents/:documentId/download",
+  requirePermission("staff.read"),
+  zValidator("param", staffDocumentParamSchema),
+  async (context) => {
+    const identity = context.get("auth");
+    const params = context.req.valid("param");
+    const [employee, viewer] = await Promise.all([
+      lookupCentralEmployee(params.personId),
+      lookupCentralEmployee(identity.personId),
+    ]);
+    if (!employee) {
+      return context.json(
+        { error: { code: "not_found", message: "Staff member not found" } },
+        404,
+      );
+    }
+    if (!canAccessStaffActivity(viewer, employee.unit_id, identity.role)) {
+      return context.json(
+        {
+          error: {
+            code: "staff_unit_forbidden",
+            message: "You can only access staff documents from your permitted units",
+          },
+        },
+        403,
+      );
+    }
+    const document = await downloadDocumentForPerson(
+      identity,
+      params.personId,
+      params.id,
+      params.documentId,
+    );
+    if (!document) {
+      return context.json(
+        { error: { code: "not_found", message: "Document not found" } },
+        404,
+      );
+    }
+    context.header("Content-Type", document.mimeType);
+    context.header(
+      "Content-Disposition",
+      `attachment; filename*=UTF-8''${encodeURIComponent(document.originalName)}`,
+    );
+    context.header("Cache-Control", "private, no-store");
+    return context.body(document.data.buffer as ArrayBuffer);
   },
 );
 

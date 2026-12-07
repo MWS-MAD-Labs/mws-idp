@@ -1,5 +1,29 @@
 import { describe, expect, it } from "bun:test";
-import { serializeIdpExportCsv } from "../services/data-transfer-service";
+import {
+  parseImportDate,
+  serializeIdpExportCsv,
+} from "../services/data-transfer-service";
+
+describe("data transfer import dates", () => {
+  it("preserves the source month for supported Jakarta and zoned timestamps", () => {
+    expect(parseImportDate("7/13/2026 13:30:46", {
+      allowGoogleFormTimestamp: true,
+    })?.toISOString()).toBe(
+      "2026-07-13T06:30:46.000Z",
+    );
+    expect(parseImportDate("2026-08-21 09:15:00")?.toISOString()).toBe(
+      "2026-08-21T02:15:00.000Z",
+    );
+    expect(parseImportDate("2026-10-04T03:00:00.000Z")?.toISOString()).toBe(
+      "2026-10-04T03:00:00.000Z",
+    );
+  });
+
+  it("rejects ambiguous and rolled-over dates instead of assigning a wrong month", () => {
+    expect(parseImportDate("09/01/2026 10:00:00")).toBeNull();
+    expect(parseImportDate("2026-02-30 10:00:00")).toBeNull();
+  });
+});
 
 describe("data transfer export", () => {
   it("writes an Excel-compatible CSV with Jakarta timestamps and escaped fields", () => {

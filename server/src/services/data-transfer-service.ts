@@ -184,27 +184,53 @@ function jakartaDateFromExcel(value: Date) {
   return new Date(utcValue - 7 * 60 * 60 * 1_000);
 }
 
-function parseImportDate(value: unknown): Date | null {
+export function parseImportDate(
+  value: unknown,
+  options: { allowGoogleFormTimestamp?: boolean } = {},
+): Date | null {
   if (value instanceof Date) return jakartaDateFromExcel(value);
   const text = cellText(value).trim();
-  const googleDate = parseGoogleFormTimestamp(text);
-  if (googleDate) return googleDate;
+  if (options.allowGoogleFormTimestamp) {
+    const googleDate = parseGoogleFormTimestamp(text);
+    if (googleDate) return googleDate;
+  }
   const jakartaMatch = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(text);
   if (jakartaMatch) {
+    const year = Number(jakartaMatch[1]);
+    const month = Number(jakartaMatch[2]);
+    const day = Number(jakartaMatch[3]);
+    const hour = Number(jakartaMatch[4]);
+    const minute = Number(jakartaMatch[5]);
+    const second = Number(jakartaMatch[6] ?? 0);
     const result = new Date(
       Date.UTC(
-        Number(jakartaMatch[1]),
-        Number(jakartaMatch[2]) - 1,
-        Number(jakartaMatch[3]),
-        Number(jakartaMatch[4]),
-        Number(jakartaMatch[5]),
-        Number(jakartaMatch[6] ?? 0),
+        year,
+        month - 1,
+        day,
+        hour,
+        minute,
+        second,
       ) - 7 * 60 * 60 * 1_000,
     );
-    return Number.isNaN(result.getTime()) ? null : result;
+    const local = new Date(result.getTime() + 7 * 60 * 60 * 1_000);
+    return local.getUTCFullYear() === year &&
+      local.getUTCMonth() + 1 === month &&
+      local.getUTCDate() === day &&
+      local.getUTCHours() === hour &&
+      local.getUTCMinutes() === minute &&
+      local.getUTCSeconds() === second
+      ? result
+      : null;
   }
-  const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  if (
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(
+      text,
+    )
+  ) {
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return null;
 }
 
 function importSourceKey(values: string[]) {
@@ -268,6 +294,8 @@ async function importRows(file: File): Promise<ImportRow[]> {
     ],
     "Date",
   );
+  const allowGoogleFormTimestamp =
+    normalizedHeader(header[dateIndex] ?? "") === "timestamp";
   const evidenceIndex = requiredColumn(
     header,
     [
@@ -291,7 +319,9 @@ async function importRows(file: File): Promise<ImportRow[]> {
     const category = parseCategory(strings[categoryIndex] ?? "");
     const activity = (strings[activityIndex] ?? "").trim();
     const durationMinutes = Number((strings[durationIndex] ?? "").trim());
-    const createdAt = parseImportDate(values[dateIndex]);
+    const createdAt = parseImportDate(values[dateIndex], {
+      allowGoogleFormTimestamp,
+    });
     const evidenceUrls = (strings[evidenceIndex] ?? "")
       .split(/\s*[,\n]\s*/)
       .map((value) => value.trim())

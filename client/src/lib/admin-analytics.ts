@@ -1,11 +1,16 @@
 import type { DashboardPeriod, DashboardPeriods } from "./dashboard";
 import type { IdpCategory } from "./idp";
 
+export function formatAnalyticsPercent(value: number) {
+  return `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(value)}%`;
+}
+
 export type AnalyticsCategory = {
   category: IdpCategory;
   entries: number;
   durationMinutes: number;
   staffCount: number;
+  contributionRate: number;
 };
 
 export type AnalyticsTrend = {
@@ -25,10 +30,18 @@ export type AnalyticsStaff = {
   entries: number;
   durationMinutes: number;
   lastActivity: string | null;
+  achievementRate: number;
   categories: Record<
     IdpCategory,
-    { entries: number; durationMinutes: number }
+    { entries: number; durationMinutes: number; achievementRate: number }
   >;
+};
+
+export type TargetAchievement = {
+  category: IdpCategory;
+  achievedHours: number;
+  targetHours: number;
+  rate: number;
 };
 
 export type AdminAnalyticsData = {
@@ -39,8 +52,13 @@ export type AdminAnalyticsData = {
     totalEntries: number;
     totalDurationMinutes: number;
     averageMinutesPerParticipant: number;
+    targetAchievementRate: number;
   };
   categories: AnalyticsCategory[];
+  targetAchievement: {
+    overall: Omit<TargetAchievement, "category">;
+    categories: TargetAchievement[];
+  };
   trend: AnalyticsTrend[];
   staff: AnalyticsStaff[];
   scope: {

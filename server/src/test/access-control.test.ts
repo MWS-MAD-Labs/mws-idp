@@ -25,6 +25,7 @@ import {
   validateDocumentFiles,
 } from "../services/document-service";
 import {
+  canAccessAllAnalyticsUnits,
   canAccessAllStaffUnits,
   canAccessStaffActivity,
   canReviewIdpRequest,
@@ -128,6 +129,23 @@ describe("Central employee directory", () => {
     expect(canAccessAllStaffUnits("ADMIN")).toBe(false);
     expect(canAccessAllStaffUnits("DIRECTOR")).toBe(true);
     expect(canAccessAllStaffUnits("SUPER_ADMIN")).toBe(true);
+  });
+
+  it("allows Director, DGM, and Head of Care to filter analytics across units", () => {
+    const employee = (job_position: string, job_level = "") => ({
+      job_position,
+      job_level,
+    });
+    expect(canAccessAllAnalyticsUnits("DIRECTOR", null)).toBe(true);
+    expect(
+      canAccessAllAnalyticsUnits("ADMIN", employee("DGM Operations")),
+    ).toBe(true);
+    expect(
+      canAccessAllAnalyticsUnits("ADMIN", employee("Head of Care")),
+    ).toBe(true);
+    expect(
+      canAccessAllAnalyticsUnits("ADMIN", employee("Head of Secondary")),
+    ).toBe(false);
   });
 
   it("limits admins to their unit and lets directors cross units", () => {

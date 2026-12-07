@@ -3,16 +3,30 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  EyeOff,
+  Download,
+  FileText,
   LoaderCircle,
   RefreshCcw,
-  ShieldCheck,
   UsersRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { apiRequest } from "../../lib/api";
-import { categoryLabel, type IdpCategory } from "../../lib/idp";
+import {
+  CollapsibleTrendChart,
+  ContributionChart,
+  TargetAchievementChart,
+} from "../../components/analytics/AnalyticsCharts";
+import { PeriodFilter } from "../../components/dashboard/PeriodFilter";
+import SupportingDocumentPreviewModal from "../../components/ui/SupportingDocumentPreviewModal";
+import type { AdminAnalyticsData } from "../../lib/admin-analytics";
+import { apiRequest, apiUrl } from "../../lib/api";
+import type { DashboardPeriod } from "../../lib/dashboard";
+import {
+  categoryLabel,
+  fileSize,
+  type IdpCategory,
+  type IdpDocument,
+} from "../../lib/idp";
 
 type StaffEmployee = {
   person_id: string;
@@ -28,8 +42,7 @@ type StaffActivity = {
   category: IdpCategory;
   activity: string;
   durationMinutes: number;
-  documents: [];
-  documentsHidden: true;
+  documents: IdpDocument[];
   createdAt: string;
   updatedAt: string;
 };
@@ -70,6 +83,13 @@ export default function UserActivities() {
   );
   const [errorMessage, setErrorMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [analyticsPeriod, setAnalyticsPeriod] =
+    useState<DashboardPeriod>("yearly");
+  const [analyticsValue, setAnalyticsValue] = useState("");
+  const [analytics, setAnalytics] = useState<AdminAnalyticsData | null>(null);
+  const [analyticsState, setAnalyticsState] =
+    useState<"loading" | "ready" | "error">(id ? "loading" : "ready");
+  const [previewDocument, setPreviewDocument] = useState<IdpDocument | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -97,6 +117,39 @@ export default function UserActivities() {
       });
     return () => controller.abort();
   }, [attempt, id, page]);
+
+  useEffect(() => {
+    if (!id) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ period: analyticsPeriod });
+    if (analyticsValue) query.set("value", analyticsValue);
+    void apiRequest<{ data: AdminAnalyticsData }>(
+      `/api/admin/staff/${encodeURIComponent(id)}/analytics?${query.toString()}`,
+      { signal: controller.signal },
+    )
+      .then(({ data }) => {
+        setAnalytics(data);
+        if (!analyticsValue) setAnalyticsValue(data.period.value);
+        setAnalyticsState("ready");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setAnalyticsState("error");
+      });
+    return () => controller.abort();
+  }, [analyticsPeriod, analyticsValue, attempt, id]);
+
+  function changeAnalyticsPeriod(nextPeriod: DashboardPeriod) {
+    if (nextPeriod === analyticsPeriod || !analytics) return;
+    setAnalyticsState("loading");
+    setAnalyticsPeriod(nextPeriod);
+    setAnalyticsValue(analytics.periods.current[nextPeriod]);
+  }
+
+  function changeAnalyticsValue(nextValue: string) {
+    setAnalyticsState("loading");
+    setAnalyticsValue(nextValue);
+  }
 
   if (!id) {
     return (
@@ -152,12 +205,44 @@ export default function UserActivities() {
                 ) : null}
               </div>
             </div>
-            <div className="flex max-w-sm items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-5 text-amber-900">
-              <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              Photos and supporting documents are hidden to protect staff privacy.
-            </div>
           </div>
         </header>
+
+        <section className="border-b border-stone-200" aria-labelledby="staff-analytics-title">
+          <div className="px-5 pt-6 sm:px-6 lg:px-8">
+            <h2 id="staff-analytics-title" className="text-base font-bold text-stone-950">Staff analytics</h2>
+            <p className="mt-1 text-sm text-stone-500">Individual contribution, target achievement, and submitted hours for the selected period.</p>
+          </div>
+          <PeriodFilter
+            period={analyticsPeriod}
+            value={analyticsValue}
+            periods={analytics?.periods ?? null}
+            disabled={analyticsState === "loading"}
+            onPeriodChange={changeAnalyticsPeriod}
+            onValueChange={changeAnalyticsValue}
+          />
+          {analyticsState === "error" ? (
+            <div className="px-5 pb-7 text-sm text-red-700 sm:px-6 lg:px-8">Individual analytics could not be loaded. Try refreshing this page.</div>
+          ) : analyticsState === "loading" && !analytics ? (
+            <div className="grid min-h-48 place-items-center px-6 text-sm text-stone-600" aria-live="polite">
+              <span><LoaderCircle aria-hidden="true" className="mx-auto mb-3 size-5 animate-spin text-brand-700" />Loading individual analytics…</span>
+            </div>
+          ) : analytics ? (
+            <div className={analyticsState === "loading" ? "grid opacity-60 transition-opacity xl:grid-cols-2" : "grid transition-opacity xl:grid-cols-2"}>
+              <section className="px-5 py-7 sm:px-6 lg:px-8" aria-labelledby="staff-target-title">
+                <div className="mb-6"><h3 id="staff-target-title" className="font-bold text-stone-950">Target Achievements</h3><p className="mt-1 text-sm text-stone-500">Progress against this staff member's period-adjusted targets.</p></div>
+                <TargetAchievementChart data={analytics} />
+              </section>
+              <section className="border-t border-stone-200 px-5 py-7 sm:px-6 lg:px-8 xl:border-l xl:border-t-0" aria-labelledby="staff-contribution-title">
+                <div className="mb-6"><h3 id="staff-contribution-title" className="font-bold text-stone-950">Category contribution</h3><p className="mt-1 text-sm text-stone-500">Percentage share of submitted development time.</p></div>
+                <ContributionChart data={analytics} />
+              </section>
+              <section className="min-w-0 border-t border-stone-200 px-5 py-7 sm:px-6 lg:px-8 xl:col-span-2">
+                <CollapsibleTrendChart data={analytics} description="Submitted hours over time. Open to inspect each period point." />
+              </section>
+            </div>
+          ) : null}
+        </section>
 
         {state === "loading" ? (
           <div className="grid min-h-[360px] place-items-center px-6 text-center text-sm text-stone-600" aria-live="polite">
@@ -205,10 +290,19 @@ export default function UserActivities() {
                       <td className="max-w-xl whitespace-pre-wrap border-b border-stone-100 px-5 py-4 text-sm leading-6 text-stone-800">{entry.activity}</td>
                       <td className="border-b border-stone-100 px-5 py-4 text-sm font-medium tabular-nums text-stone-800">{durationLabel(entry.durationMinutes)}</td>
                       <td className="border-b border-stone-100 px-5 py-4">
-                        <span className="inline-flex items-center gap-2 text-sm font-medium text-stone-500">
-                          <EyeOff aria-hidden="true" className="size-4" />
-                          Hidden
-                        </span>
+                        {entry.documents.length > 0 ? (
+                          <ul className="space-y-2" aria-label={`Supporting documents for ${entry.activity}`}>
+                            {entry.documents.map((document) => (
+                              <li key={document.id}>
+                                <button type="button" onClick={() => setPreviewDocument(document)} className="inline-flex max-w-64 items-center gap-2 text-left text-sm font-semibold text-brand-700 underline-offset-4 hover:text-brand-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
+                                  {document.mimeType === "application/pdf" ? <FileText aria-hidden="true" className="size-4 shrink-0" /> : <Download aria-hidden="true" className="size-4 shrink-0" />}
+                                  <span className="truncate">{document.originalName}</span>
+                                  <span className="shrink-0 text-xs font-normal text-stone-500">{fileSize(document.sizeBytes)}</span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : <span className="text-sm text-stone-500">None</span>}
                       </td>
                     </tr>
                   ))}
@@ -241,6 +335,14 @@ export default function UserActivities() {
           </div>
         )}
       </section>
+      <SupportingDocumentPreviewModal
+        isOpen={previewDocument !== null}
+        fileUrl={previewDocument ? apiUrl(previewDocument.downloadUrl) : ""}
+        fileName={previewDocument?.originalName ?? ""}
+        fileType={previewDocument?.mimeType ?? ""}
+        fileSize={previewDocument?.sizeBytes}
+        onClose={() => setPreviewDocument(null)}
+      />
     </div>
   );
 }

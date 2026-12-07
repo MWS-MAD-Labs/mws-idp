@@ -1,12 +1,14 @@
 import type { AuthIdentity } from "../lib/auth";
 import { listCentralAcademicYears } from "../lib/academic-years";
 import {
-  canAccessAllStaffUnits,
+  canAccessAllAnalyticsUnits,
   listCentralEmployees,
   lookupCentralEmployee,
 } from "../lib/central-access";
 import {
   DASHBOARD_PERIODS,
+  PERIOD_DIVISORS,
+  YEARLY_TARGET_HOURS,
   periodDateRange,
   periodLabel,
   periodValueForDate,
@@ -20,7 +22,7 @@ import {
 import { prisma } from "../lib/prisma";
 import type { IdpCategory } from "../generated/prisma/enums";
 
-type AnalyticsEmployee = {
+export type AnalyticsEmployee = {
   person_id: string;
   email: string;
   full_name: string;
@@ -48,6 +50,18 @@ export class AdminAnalyticsScopeError extends Error {
 
 function rounded(value: number) {
   return Number(value.toFixed(2));
+}
+
+const yearlyTargetBySlug: Record<CategorySlug, number> = {
+  career: YEARLY_TARGET_HOURS.CAREER,
+  "physical-health": YEARLY_TARGET_HOURS.PHYSICAL_HEALTH,
+  spirituality: YEARLY_TARGET_HOURS.SPIRITUALITY,
+  "mental-health": YEARLY_TARGET_HOURS.MENTAL_HEALTH,
+  community: YEARLY_TARGET_HOURS.COMMUNITY_INVOLVEMENT,
+};
+
+function periodTargetHours(category: CategorySlug, period: DashboardPeriod) {
+  return yearlyTargetBySlug[category] / PERIOD_DIVISORS[period];
 }
 
 function emptyCategorySummary() {
@@ -125,6 +139,7 @@ export function buildAdminAnalyticsSnapshot(
   employees: AnalyticsEmployee[],
   entries: AnalyticsEntry[],
   period: { start: Date; end: Date },
+  periodType: DashboardPeriod = "yearly",
 ) {
   const employeeByPerson = new Map(
     employees.map((employee) => [employee.person_id, employee]),
@@ -186,6 +201,51 @@ export function buildAdminAnalyticsSnapshot(
     (total, entry) => total + entry.durationMinutes,
     0,
   );
+  const targetCategories = categoryBreakdown.map((item) => {
+    const achievedHours = rounded(item.durationMinutes / 60);
+    const targetHours = rounded(
+      periodTargetHours(item.category, periodType) * employees.length,
+    );
+    return {
+      category: item.category,
+      achievedHours,
+      targetHours,
+      rate: rounded(targetHours > 0 ? (achievedHours / targetHours) * 100 : 0),
+    };
+  });
+  const totalAchievedHours = rounded(totalDurationMinutes / 60);
+  const totalTargetHours = rounded(
+    targetCategories.reduce((total, item) => total + item.targetHours, 0),
+  );
+  const staffTargetHours = categoryValues.reduce(
+    (total, category) => total + periodTargetHours(category, periodType),
+    0,
+  );
+  const staffWithAchievement = staff.map((employee) => ({
+    ...employee,
+    achievementRate: rounded(
+      staffTargetHours > 0
+        ? (employee.durationMinutes / 60 / staffTargetHours) * 100
+        : 0,
+    ),
+    categories: Object.fromEntries(
+      categoryValues.map((category) => {
+        const summary = employee.categories[category];
+        const targetHours = periodTargetHours(category, periodType);
+        return [
+          category,
+          {
+            ...summary,
+            achievementRate: rounded(
+              targetHours > 0
+                ? (summary.durationMinutes / 60 / targetHours) * 100
+                : 0,
+            ),
+          },
+        ];
+      }),
+    ),
+  }));
 
   return {
     summary: {
@@ -199,13 +259,37 @@ export function buildAdminAnalyticsSnapshot(
       averageMinutesPerParticipant: rounded(
         participating.size > 0 ? totalDurationMinutes / participating.size : 0,
       ),
+      targetAchievementRate: rounded(
+        totalTargetHours > 0
+          ? (totalAchievedHours / totalTargetHours) * 100
+          : 0,
+      ),
     },
-    categories: categoryBreakdown,
+    categories: categoryBreakdown.map((item) => ({
+      ...item,
+      contributionRate: rounded(
+        totalDurationMinutes > 0
+          ? (item.durationMinutes / totalDurationMinutes) * 100
+          : 0,
+      ),
+    })),
+    targetAchievement: {
+      overall: {
+        achievedHours: totalAchievedHours,
+        targetHours: totalTargetHours,
+        rate: rounded(
+          totalTargetHours > 0
+            ? (totalAchievedHours / totalTargetHours) * 100
+            : 0,
+        ),
+      },
+      categories: targetCategories,
+    },
     trend: [...trendMap.values()].map(({ people, ...bucket }) => ({
       ...bucket,
       participatingStaff: people.size,
     })),
-    staff,
+    staff: staffWithAchievement,
   };
 }
 
@@ -226,7 +310,7 @@ async function allEmployees(unitId?: string) {
 
 async function analyticsScope(identity: AuthIdentity, requestedUnitId?: string) {
   const viewer = await lookupCentralEmployee(identity.personId);
-  const canFilterUnits = canAccessAllStaffUnits(identity.role);
+  const canFilterUnits = canAccessAllAnalyticsUnits(identity.role, viewer);
   const ownUnitId = viewer?.unit_id.trim();
   if (!canFilterUnits && !ownUnitId) {
     throw new AdminAnalyticsScopeError(
@@ -266,6 +350,62 @@ async function analyticsScope(identity: AuthIdentity, requestedUnitId?: string) 
     label: allUnits
       ? "All accessible units"
       : selectedUnit?.label ?? viewer?.unit ?? "Own unit",
+  };
+}
+
+async function analyticsForEmployees(
+  identity: AuthIdentity,
+  employees: AnalyticsEmployee[],
+  input: { period: DashboardPeriod; value?: string },
+  academicYears: AcademicCalendar[],
+) {
+  const personIds = employees.map((employee) => employee.person_id);
+  const selectedPeriod = periodDateRange(
+    input.period,
+    input.value,
+    academicYears,
+  );
+  const baseWhere = {
+    centralOrganizationId: identity.organizationId,
+    centralPersonId: { in: personIds },
+  };
+  const [dates, entries] = personIds.length > 0
+    ? await Promise.all([
+        prisma.idpEntry.findMany({
+          where: baseWhere,
+          select: { createdAt: true },
+          distinct: ["createdAt"],
+        }),
+        prisma.idpEntry.findMany({
+          where: {
+            ...baseWhere,
+            createdAt: { gte: selectedPeriod.start, lt: selectedPeriod.end },
+          },
+          select: {
+            centralPersonId: true,
+            category: true,
+            durationMinutes: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "asc" },
+        }),
+      ])
+    : [[], []];
+  return {
+    ...buildAdminAnalyticsSnapshot(
+      employees,
+      entries,
+      selectedPeriod,
+      input.period,
+    ),
+    period: {
+      type: input.period,
+      value: selectedPeriod.value,
+      label: periodLabel(input.period, selectedPeriod.value, academicYears),
+      start: selectedPeriod.start.toISOString(),
+      end: selectedPeriod.end.toISOString(),
+    },
+    periods: periodOptions(dates, academicYears),
   };
 }
 
@@ -314,40 +454,14 @@ export async function getAdminAnalytics(
     analyticsScope(identity, input.unitId),
     listCentralAcademicYears(),
   ]);
-  const personIds = scope.employees.map((employee) => employee.person_id);
-  const selectedPeriod = periodDateRange(
-    input.period,
-    input.value,
+  const analytics = await analyticsForEmployees(
+    identity,
+    scope.employees,
+    input,
     academicYears,
   );
-  const baseWhere = {
-    centralOrganizationId: identity.organizationId,
-    centralPersonId: { in: personIds },
-  };
-  const [dates, entries] = personIds.length > 0
-    ? await Promise.all([
-        prisma.idpEntry.findMany({
-          where: baseWhere,
-          select: { createdAt: true },
-          distinct: ["createdAt"],
-        }),
-        prisma.idpEntry.findMany({
-          where: {
-            ...baseWhere,
-            createdAt: { gte: selectedPeriod.start, lt: selectedPeriod.end },
-          },
-          select: {
-            centralPersonId: true,
-            category: true,
-            durationMinutes: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: "asc" },
-        }),
-      ])
-    : [[], []];
   return {
-    ...buildAdminAnalyticsSnapshot(scope.employees, entries, selectedPeriod),
+    ...analytics,
     scope: {
       allUnits: scope.allUnits,
       canFilterUnits: scope.canFilterUnits,
@@ -355,13 +469,29 @@ export async function getAdminAnalytics(
       units: scope.units,
       label: scope.label,
     },
-    period: {
-      type: input.period,
-      value: selectedPeriod.value,
-      label: periodLabel(input.period, selectedPeriod.value, academicYears),
-      start: selectedPeriod.start.toISOString(),
-      end: selectedPeriod.end.toISOString(),
+  };
+}
+
+export async function getStaffAnalytics(
+  identity: AuthIdentity,
+  employee: AnalyticsEmployee,
+  input: { period: DashboardPeriod; value?: string },
+) {
+  const academicYears = await listCentralAcademicYears();
+  const analytics = await analyticsForEmployees(
+    identity,
+    [employee],
+    input,
+    academicYears,
+  );
+  return {
+    ...analytics,
+    scope: {
+      allUnits: false,
+      canFilterUnits: false,
+      unitId: employee.unit_id,
+      units: [{ id: employee.unit_id, label: employee.unit }],
+      label: employee.full_name,
     },
-    periods: periodOptions(dates, academicYears),
   };
 }

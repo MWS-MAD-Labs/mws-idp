@@ -205,6 +205,22 @@ function normalizedStaffLabel(value: string): string {
   return value.trim().toLowerCase().replace(/[\s_-]+/g, " ");
 }
 
+export function canAccessAllAnalyticsUnits(
+  role: AppRole,
+  viewer: Pick<EmployeeProfile, "job_position" | "job_level"> | null,
+): boolean {
+  if (canAccessAllStaffUnits(role)) return true;
+  const leadership = [viewer?.job_position ?? "", viewer?.job_level ?? ""].map(
+    normalizedStaffLabel,
+  );
+  return leadership.some(
+    (value) =>
+      /(^| )(director|direktur|dgm)( |$)/.test(value) ||
+      value.includes("deputy general manager") ||
+      value.includes("head of care"),
+  );
+}
+
 export function canAccessStaffActivity(
   viewer: Pick<
     EmployeeProfile,
@@ -213,7 +229,7 @@ export function canAccessStaffActivity(
   targetUnitId: string,
   role?: AppRole,
 ): boolean {
-  if (role && canAccessAllStaffUnits(role)) return true;
+  if (role && canAccessAllAnalyticsUnits(role, viewer)) return true;
   const viewerUnitId = viewer?.unit_id.trim();
   return Boolean(viewerUnitId && targetUnitId.trim() === viewerUnitId);
 }
