@@ -5,7 +5,10 @@ import type { AppEnv } from "../lib/auth";
 import {
   canAccessAllStaffUnits,
   canAccessStaffActivity,
+  isCentralMentorOf,
   listCentralEmployees,
+  listCentralMentees,
+  listCentralMenteesOrEmpty,
   lookupCentralEmployee,
   staffDirectoryUnitId,
 } from "../lib/central-access";
@@ -20,6 +23,8 @@ import {
 } from "../lib/idp-contract";
 import { zValidator } from "../lib/validation";
 import { requirePermission } from "../middleware/permission";
+import { hasPermission } from "../lib/access-control";
+import { createMiddleware } from "hono/factory";
 import {
   getActivitySummaryByPersonIds,
   listAuditLogs,
@@ -43,12 +48,40 @@ import {
 import {
   AdminAnalyticsScopeError,
   getAdminAnalytics,
+  getMentorAnalytics,
   getStaffAnalytics,
 } from "../services/admin-analytics-service";
 import { DASHBOARD_PERIODS, periodDateRange } from "../lib/dashboard";
 import { downloadDocumentForPerson } from "../services/document-service";
 
 const adminRoutes = new Hono<AppEnv>();
+
+// Mentors assigned by CARE in Central get Admin-like access to their mentees,
+// even when their own role has no staff.read.
+const requireStaffReadOrMentor = createMiddleware<AppEnv>(async (context, next) => {
+  const identity = context.get("auth");
+  if (hasPermission(identity.permissions, "staff.read")) return next();
+  if (identity.source === "employee" && hasPermission(identity.permissions, "idp.read")) {
+    const mentees = await listCentralMentees(identity.personId);
+    if (mentees.length > 0) return next();
+  }
+  return context.json(
+    { error: { code: "forbidden", message: "You do not have permission to perform this action" } },
+    403,
+  );
+});
+
+async function canViewStaffMember(
+  identity: AppEnv["Variables"]["auth"],
+  viewer: Awaited<ReturnType<typeof lookupCentralEmployee>>,
+  employee: { person_id: string; unit_id: string },
+): Promise<boolean> {
+  if (
+    hasPermission(identity.permissions, "staff.read") &&
+    canAccessStaffActivity(viewer, employee.unit_id, identity.role)
+  ) return true;
+  return isCentralMentorOf(identity.personId, employee.person_id);
+}
 
 const staffQuerySchema = paginationSchema.extend({
   q: z.string().trim().min(1).max(100).optional(),
@@ -337,6 +370,50 @@ adminRoutes.patch(
 );
 
 adminRoutes.get(
+  "/mentor-analytics",
+  requireStaffReadOrMentor,
+  zValidator("query", analyticsQuerySchema),
+  async (context) => {
+    const query = context.req.valid("query");
+    return context.json({
+      data: await getMentorAnalytics(context.get("auth"), {
+        period: query.period,
+        value: query.value,
+      }),
+    });
+  },
+);
+
+adminRoutes.get(
+  "/mentees",
+  requireStaffReadOrMentor,
+  async (context) => {
+    const identity = context.get("auth");
+    const mentees = await listCentralMentees(identity.personId);
+    const activity = await getActivitySummaryByPersonIds(
+      identity.organizationId,
+      mentees.map((row) => row.mentee.person_id),
+    );
+    return context.json({
+      data: mentees.map((row) => ({
+        person_id: row.mentee.person_id,
+        full_name: row.mentee.full_name,
+        email: row.mentee.email,
+        employee_id: row.mentee.employee_id,
+        unit: row.mentee.unit?.name ?? null,
+        unit_id: row.mentee.unit?.id ?? null,
+        mentoredSince: row.started_at,
+        idp: activity.get(row.mentee.person_id) ?? {
+          entryCount: 0,
+          durationMinutes: 0,
+          lastUpdatedAt: null,
+        },
+      })),
+    });
+  },
+);
+
+adminRoutes.get(
   "/staff",
   requirePermission("staff.read"),
   zValidator("query", staffQuerySchema),
@@ -375,10 +452,14 @@ adminRoutes.get(
       status: query.status,
       unitId,
     });
+    const menteeIds = new Set(
+      (await listCentralMenteesOrEmpty(identity.personId)).map((row) => row.mentee.person_id),
+    );
+    const canSee = (employee: { person_id: string; unit_id: string }) =>
+      canAccessStaffActivity(viewer, employee.unit_id, identity.role) ||
+      menteeIds.has(employee.person_id);
     const activityPersonIds = employees.data
-      .filter((employee) =>
-        canAccessStaffActivity(viewer, employee.unit_id, identity.role)
-      )
+      .filter(canSee)
       .map((employee) => employee.person_id);
     const activity = await getActivitySummaryByPersonIds(
       identity.organizationId,
@@ -388,7 +469,7 @@ adminRoutes.get(
     return context.json({
       data: employees.data.map((employee) => ({
         ...employee,
-        idp: canAccessStaffActivity(viewer, employee.unit_id, identity.role)
+        idp: canSee(employee)
           ? (activity.get(employee.person_id) ?? {
               entryCount: 0,
               durationMinutes: 0,
@@ -408,7 +489,7 @@ adminRoutes.get(
 
 adminRoutes.get(
   "/staff/:personId/activities",
-  requirePermission("staff.read"),
+  requireStaffReadOrMentor,
   zValidator("param", personParamSchema),
   zValidator("query", idpListQuerySchema),
   async (context) => {
@@ -424,30 +505,16 @@ adminRoutes.get(
         404,
       );
     }
-    if (!canAccessAllStaffUnits(identity.role)) {
-      const viewerUnitId = staffDirectoryUnitId(viewer, false);
-      if (!viewerUnitId) {
-        return context.json(
-          {
-            error: {
-              code: "staff_unit_unavailable",
-              message: "Your staff unit is not available in Central",
-            },
+    if (!(await canViewStaffMember(identity, viewer, employee))) {
+      return context.json(
+        {
+          error: {
+            code: "staff_unit_forbidden",
+            message: "You can only access staff activities from your own unit or your mentees",
           },
-          409,
-        );
-      }
-      if (!canAccessStaffActivity(viewer, employee.unit_id, identity.role)) {
-        return context.json(
-          {
-            error: {
-              code: "staff_unit_forbidden",
-              message: "You can only access staff activities from your own unit",
-            },
-          },
-          403,
-        );
-      }
+        },
+        403,
+      );
     }
     const result = await listEntriesForPerson(
       identity,
@@ -466,7 +533,7 @@ adminRoutes.get(
 
 adminRoutes.get(
   "/staff/:personId/analytics",
-  requirePermission("staff.read"),
+  requireStaffReadOrMentor,
   zValidator("param", personParamSchema),
   zValidator("query", analyticsQuerySchema),
   async (context) => {
@@ -482,7 +549,7 @@ adminRoutes.get(
         404,
       );
     }
-    if (!canAccessStaffActivity(viewer, employee.unit_id, identity.role)) {
+    if (!(await canViewStaffMember(identity, viewer, employee))) {
       return context.json(
         {
           error: {
@@ -505,7 +572,7 @@ adminRoutes.get(
 
 adminRoutes.get(
   "/staff/:personId/activities/:id/documents/:documentId/download",
-  requirePermission("staff.read"),
+  requireStaffReadOrMentor,
   zValidator("param", staffDocumentParamSchema),
   async (context) => {
     const identity = context.get("auth");
@@ -520,7 +587,7 @@ adminRoutes.get(
         404,
       );
     }
-    if (!canAccessStaffActivity(viewer, employee.unit_id, identity.role)) {
+    if (!(await canViewStaffMember(identity, viewer, employee))) {
       return context.json(
         {
           error: {

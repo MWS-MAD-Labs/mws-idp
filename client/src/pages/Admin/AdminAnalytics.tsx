@@ -30,7 +30,7 @@ function formatNumber(value: number) {
   return new Intl.NumberFormat("id-ID").format(value);
 }
 
-export default function AdminAnalytics() {
+export default function AdminAnalytics({ mentor = false }: { mentor?: boolean }) {
   const [period, setPeriod] = useState<DashboardPeriod>("yearly");
   const [selectedValue, setSelectedValue] = useState("");
   const [selectedUnitId, setSelectedUnitId] = useState("");
@@ -46,7 +46,7 @@ export default function AdminAnalytics() {
     if (selectedValue) query.set("value", selectedValue);
     if (selectedUnitId) query.set("unitId", selectedUnitId);
     void apiRequest<{ data: AdminAnalyticsData }>(
-      `/api/admin/analytics?${query.toString()}`,
+      `/api/admin/${mentor ? "mentor-analytics" : "analytics"}?${query.toString()}`,
       { signal: controller.signal },
     )
       .then(({ data: result }) => {
@@ -59,7 +59,7 @@ export default function AdminAnalytics() {
         setState("error");
       });
     return () => controller.abort();
-  }, [attempt, period, selectedUnitId, selectedValue]);
+  }, [attempt, mentor, period, selectedUnitId, selectedValue]);
 
   function changePeriod(nextPeriod: DashboardPeriod) {
     if (nextPeriod === period || !data) return;
@@ -134,7 +134,7 @@ export default function AdminAnalytics() {
               <ChartNoAxesCombined aria-hidden="true" size={22} strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-[-0.02em] text-brand-900 sm:text-2xl">Staff Analytics</h1>
+              <h1 className="text-xl font-bold tracking-[-0.02em] text-brand-900 sm:text-2xl">{mentor ? "Mentoring Analytics" : "Staff Analytics"}</h1>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">
                 Percentage-based performance overview for {data?.scope.allUnits ? "all accessible units" : data?.scope.label ?? "your staff scope"}.
               </p>

@@ -2,6 +2,8 @@ import type { AuthIdentity } from "../lib/auth";
 import {
   canAccessAllStaffUnits,
   canReviewIdpRequest,
+  isCentralMentorOf,
+  listCentralMenteesOrEmpty,
   lookupCentralEmployee,
 } from "../lib/central-access";
 import { deleteDocumentObject } from "../lib/document-storage";
@@ -336,15 +338,31 @@ export async function listReviewRequests(
   input: { page: number; pageSize: number; status: "pending" | "approved" | "rejected" },
 ) {
   await expirePendingIdpRequests();
-  const reviewer = await lookupCentralEmployee(identity.personId);
+  const [reviewer, mentees] = await Promise.all([
+    lookupCentralEmployee(identity.personId),
+    identity.source === "employee" ? listCentralMenteesOrEmpty(identity.personId) : Promise.resolve([]),
+  ]);
   const unitId = reviewer?.unit_id.trim();
-  if (!canReviewIdpRequest(identity.role, reviewer, unitId ?? "")) {
+  const reviewsUnit = canReviewIdpRequest(identity.role, reviewer, unitId ?? "");
+  const menteeIds = mentees
+    .map((row) => row.mentee.person_id)
+    .filter((personId) => personId !== identity.personId);
+  if (!reviewsUnit && menteeIds.length === 0) {
     throw new ReviewForbiddenError();
   }
+  // Unit reviewers see their unit; mentors also see their mentees from any unit.
+  const scope = canAccessAllStaffUnits(identity.role)
+    ? {}
+    : {
+        OR: [
+          ...(reviewsUnit ? [{ requesterUnitId: unitId }] : []),
+          ...(menteeIds.length ? [{ requesterPersonId: { in: menteeIds } }] : []),
+        ],
+      };
   const where = {
     centralOrganizationId: identity.organizationId,
     status: input.status.toUpperCase() as "PENDING" | "APPROVED" | "REJECTED",
-    ...(canAccessAllStaffUnits(identity.role) ? {} : { requesterUnitId: unitId }),
+    ...scope,
   };
   const [requests, total] = await prisma.$transaction([
     prisma.idpChangeRequest.findMany({
@@ -430,7 +448,10 @@ export async function reviewChangeRequest(
   if (request.requesterPersonId === identity.personId) {
     throw new ReviewForbiddenError("You cannot review your own change request");
   }
-  if (!canReviewIdpRequest(identity.role, reviewer, request.requesterUnitId)) {
+  if (
+    !canReviewIdpRequest(identity.role, reviewer, request.requesterUnitId) &&
+    !(await isCentralMentorOf(identity.personId, request.requesterPersonId))
+  ) {
     throw new ReviewForbiddenError();
   }
 

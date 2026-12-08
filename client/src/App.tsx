@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/layout/Layout";
-import { AuthGate, RequirePermission } from "./components/auth/AuthGate";
+import { AuthGate, RequireMentor, RequirePermission, RequireStaffOrMentor } from "./components/auth/AuthGate";
 import { AuthProvider } from "./contexts/AuthContext";
 import Dashboard from "./pages/Dashboard";
 import IdpTable from "./pages/IdpTable";
@@ -8,6 +8,7 @@ import IdpForm from "./pages/IdpForm";
 import LogSystem from "./pages/Admin/LogSystem";
 import User from "./pages/Admin/User";
 import UserActivities from "./pages/Admin/UserActivities";
+import MyMentees from "./pages/Admin/MyMentees";
 import IdpRequests from "./pages/Admin/IdpRequests";
 import DataTransfer from "./pages/Admin/DataTransfer";
 import AdminAnalytics from "./pages/Admin/AdminAnalytics";
@@ -99,24 +100,40 @@ export default function App() {
               <Route
                 path="/staff/activities"
                 element={
-                  <RequirePermission permission="staff.read">
+                  <RequireStaffOrMentor>
                     <UserActivities />
-                  </RequirePermission>
+                  </RequireStaffOrMentor>
                 }
               />
               <Route
                 path="/staff/activities/:id"
                 element={
-                  <RequirePermission permission="staff.read">
+                  <RequireStaffOrMentor>
                     <UserActivities />
-                  </RequirePermission>
+                  </RequireStaffOrMentor>
+                }
+              />
+              <Route
+                path="/mentees"
+                element={
+                  <RequireMentor>
+                    <MyMentees />
+                  </RequireMentor>
+                }
+              />
+              <Route
+                path="/mentor-analytics"
+                element={
+                  <RequireMentor>
+                    <AdminAnalytics key="mentor" mentor />
+                  </RequireMentor>
                 }
               />
               <Route
                 path="/analytics"
                 element={
                   <RequirePermission permission="staff.read">
-                    <AdminAnalytics />
+                    <AdminAnalytics key="staff" />
                   </RequirePermission>
                 }
               />

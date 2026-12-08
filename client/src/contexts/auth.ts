@@ -12,6 +12,8 @@ export type Session = {
   canViewAllStaffUnits: boolean;
   canViewAllStaffActivities: boolean;
   canReviewIdpRequests: boolean;
+  isMentor: boolean;
+  menteeCount: number;
   avatarUrl: string | null;
   role: AppRole;
   permissions: AppPermission[];

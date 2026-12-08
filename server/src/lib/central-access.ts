@@ -254,6 +254,79 @@ export function canReviewIdpRequest(
   return role === "ADMIN" || role === "DIRECTOR" || isHead;
 }
 
+export type MentorAssignment = {
+  id: string;
+  mentee: { person_id: string; full_name: string; email: string; employee_id: string | null; unit: { id: string; name: string } | null };
+  mentor: { person_id: string; full_name: string; email: string; employee_id: string | null; unit: { id: string; name: string } | null };
+  started_at: string;
+};
+
+const menteeCache = new Map<string, { assignments: MentorAssignment[]; expiresAt: number }>();
+
+export function clearCentralMentorCache(): void {
+  menteeCache.clear();
+}
+
+async function fetchMentorAssignments(
+  filter: { mentor_person_id?: string; mentee_person_id?: string },
+): Promise<MentorAssignment[]> {
+  const url = new URL("/api/internal/application-entitlements/mentor-assignments", centralApiBase());
+  url.searchParams.set("application_id", centralApplicationId());
+  for (const [key, value] of Object.entries(filter)) {
+    if (value) url.searchParams.set(key, value);
+  }
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: "application/json", Authorization: `Bearer ${centralApiToken()}` },
+      signal: AbortSignal.timeout(centralRequestTimeoutMs()),
+    });
+  } catch {
+    console.error("[central-auth] Mentor lookup failed (status 0)");
+    throw new CentralUnavailableError();
+  }
+  if (!response.ok) {
+    console.error(`[central-auth] Mentor lookup failed (status ${response.status})`);
+    throw new CentralUnavailableError();
+  }
+  const payload = (await response.json().catch(() => null)) as {
+    data?: { assignments?: MentorAssignment[] };
+  } | null;
+  return Array.isArray(payload?.data?.assignments) ? payload.data.assignments : [];
+}
+
+// Active mentees of one mentor, as decided by CARE in Central.
+export async function listCentralMentees(mentorPersonId: string): Promise<MentorAssignment[]> {
+  const key = `${centralApplicationId()}:${mentorPersonId}`;
+  const cached = menteeCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.assignments;
+  const assignments = (await fetchMentorAssignments({ mentor_person_id: mentorPersonId }))
+    .filter((row) => row.mentor.person_id === mentorPersonId);
+  menteeCache.set(key, { assignments, expiresAt: Date.now() + centralAccessCacheMs() });
+  return assignments;
+}
+
+// For places where mentoring only adds access on top of a role. If Central's
+// mentor endpoint fails, the role's normal access keeps working and nothing extra is granted.
+export async function listCentralMenteesOrEmpty(mentorPersonId: string): Promise<MentorAssignment[]> {
+  try {
+    return await listCentralMentees(mentorPersonId);
+  } catch {
+    return [];
+  }
+}
+
+export async function lookupCentralMentor(menteePersonId: string): Promise<MentorAssignment | null> {
+  const rows = await fetchMentorAssignments({ mentee_person_id: menteePersonId });
+  return rows.find((row) => row.mentee.person_id === menteePersonId) ?? null;
+}
+
+export async function isCentralMentorOf(mentorPersonId: string, menteePersonId: string): Promise<boolean> {
+  if (!mentorPersonId || mentorPersonId === menteePersonId) return false;
+  const mentees = await listCentralMenteesOrEmpty(mentorPersonId);
+  return mentees.some((row) => row.mentee.person_id === menteePersonId);
+}
+
 export async function lookupCentralEmployee(
   personId: string,
 ): Promise<EmployeeProfile | null> {

@@ -67,6 +67,26 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return children;
 }
 
+// Staff readers, plus mentors who may open their mentees' activity pages.
+export function RequireStaffOrMentor({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  if (
+    auth.status !== "authenticated" ||
+    !(hasPermission(auth.session.permissions, "staff.read") || auth.session.isMentor)
+  ) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
+
+export function RequireMentor({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  if (auth.status !== "authenticated" || !auth.session.isMentor) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
+
 export function RequirePermission({
   permission,
   children,

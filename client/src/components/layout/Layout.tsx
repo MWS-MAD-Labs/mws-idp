@@ -27,6 +27,7 @@ export default function Layout({ children }: LayoutProps) {
   const hasSidebar =
     auth.status === "authenticated" &&
     (auth.session.canReviewIdpRequests ||
+      auth.session.isMentor ||
       hasPermission(auth.session.permissions, "staff.read") ||
       hasPermission(auth.session.permissions, "audit.read"));
 

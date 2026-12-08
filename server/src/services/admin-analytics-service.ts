@@ -3,6 +3,7 @@ import { listCentralAcademicYears } from "../lib/academic-years";
 import {
   canAccessAllAnalyticsUnits,
   listCentralEmployees,
+  listCentralMentees,
   lookupCentralEmployee,
 } from "../lib/central-access";
 import {
@@ -468,6 +469,38 @@ export async function getAdminAnalytics(
       unitId: scope.unitId,
       units: scope.units,
       label: scope.label,
+    },
+  };
+}
+
+// Analytics over only the staff CARE assigned to this mentor, from any unit.
+export async function getMentorAnalytics(
+  identity: AuthIdentity,
+  input: { period: DashboardPeriod; value?: string },
+) {
+  const [assignments, academicYears] = await Promise.all([
+    listCentralMentees(identity.personId),
+    listCentralAcademicYears(),
+  ]);
+  const employees: AnalyticsEmployee[] = assignments.map((row) => ({
+    person_id: row.mentee.person_id,
+    email: row.mentee.email,
+    full_name: row.mentee.full_name,
+    unit: row.mentee.unit?.name ?? "Not specified",
+    unit_id: row.mentee.unit?.id ?? "",
+  }));
+  const analytics = await analyticsForEmployees(identity, employees, input, academicYears);
+  const units = [
+    ...new Map(employees.map((employee) => [employee.unit_id, { id: employee.unit_id, label: employee.unit }])).values(),
+  ].sort((left, right) => left.label.localeCompare(right.label));
+  return {
+    ...analytics,
+    scope: {
+      allUnits: false,
+      canFilterUnits: false,
+      unitId: null,
+      units,
+      label: "your mentored staff",
     },
   };
 }

@@ -149,14 +149,26 @@ function RequestReviewModal({
   const closeRef = useRef<HTMLButtonElement>(null);
   const isPending = request.status === "pending";
 
+  const onCloseRef = useRef(onClose);
+  const submittingRef = useRef(submitting);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    submittingRef.current = submitting;
+  });
+
+  // Focus Close once when the dialog opens. Re-running this on every render
+  // pulled focus out of the message box after each keystroke.
   useEffect(() => {
     closeRef.current?.focus();
+  }, [request.id]);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !submitting) onClose();
+      if (event.key === "Escape" && !submittingRef.current) onCloseRef.current();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, submitting]);
+  }, []);
 
   return (
     <div

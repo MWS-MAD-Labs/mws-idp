@@ -26,7 +26,8 @@ function NavigationGroup({
   const visibleItems = items.filter(
     (item) =>
       hasPermission(auth.session.permissions, item.permission) &&
-      (!item.requiresReviewAccess || auth.session.canReviewIdpRequests),
+      (!item.requiresReviewAccess || auth.session.canReviewIdpRequests) &&
+      (!item.requiresMentor || auth.session.isMentor),
   );
   if (visibleItems.length === 0) return null;
 

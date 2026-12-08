@@ -20,6 +20,8 @@ import { PeriodFilter } from "../../components/dashboard/PeriodFilter";
 import SupportingDocumentPreviewModal from "../../components/ui/SupportingDocumentPreviewModal";
 import type { AdminAnalyticsData } from "../../lib/admin-analytics";
 import { apiRequest, apiUrl } from "../../lib/api";
+import { useAuth } from "../../contexts/auth";
+import { hasPermission } from "../../lib/access-control";
 import type { DashboardPeriod } from "../../lib/dashboard";
 import {
   categoryLabel,
@@ -76,6 +78,12 @@ function dateLabel(value: string) {
 
 export default function UserActivities() {
   const { id } = useParams();
+  const auth = useAuth();
+  const mentorOnly =
+    auth.status === "authenticated" &&
+    !hasPermission(auth.session.permissions, "staff.read");
+  const backTo = mentorOnly ? "/mentees" : "/staff";
+  const backLabel = mentorOnly ? "Mentored staff" : "Staff directory";
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<StaffActivitiesResponse | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">(
@@ -166,11 +174,11 @@ export default function UserActivities() {
             IDP activity you want to review.
           </p>
           <Link
-            to="/staff"
+            to={backTo}
             className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-            Open staff directory
+            Open {backLabel.toLowerCase()}
           </Link>
         </div>
       </div>
@@ -182,11 +190,11 @@ export default function UserActivities() {
       <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
         <header className="border-b border-stone-200 px-5 py-5 sm:px-6 lg:px-8">
           <Link
-            to="/staff"
+            to={backTo}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-            Staff directory
+            {backLabel}
           </Link>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-start gap-4">

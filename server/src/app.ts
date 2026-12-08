@@ -7,6 +7,7 @@ import type { AppEnv } from "./lib/auth";
 import {
   canAccessAllStaffUnits,
   canReviewIdpRequest,
+  listCentralMenteesOrEmpty,
   CentralUnavailableError,
   lookupCentralEmployee,
 } from "./lib/central-access";
@@ -67,9 +68,13 @@ app.use(appPath("/api/idp/*"), idpMutationRateLimit);
 
 app.get(appPath("/api/session"), async (context) => {
   const identity = context.get("auth");
-  const employee = identity.source === "employee"
-    ? await lookupCentralEmployee(identity.personId)
-    : null;
+  const [employee, mentees] = identity.source === "employee"
+    ? await Promise.all([
+        lookupCentralEmployee(identity.personId),
+        listCentralMenteesOrEmpty(identity.personId),
+      ])
+    : [null, []];
+  const menteeCount = mentees.length;
   void recordLoginAudit(identity, {
     name: employee?.full_name,
     unit: employee?.unit,
@@ -87,11 +92,11 @@ app.get(appPath("/api/session"), async (context) => {
       unitId: employee?.unit_id ?? null,
       canViewAllStaffUnits: canAccessAllStaffUnits(identity.role),
       canViewAllStaffActivities: canAccessAllStaffUnits(identity.role),
-      canReviewIdpRequests: canReviewIdpRequest(
-        identity.role,
-        employee,
-        employee?.unit_id ?? "",
-      ),
+      canReviewIdpRequests:
+        canReviewIdpRequest(identity.role, employee, employee?.unit_id ?? "") ||
+        menteeCount > 0,
+      isMentor: menteeCount > 0,
+      menteeCount,
       avatarUrl: employee?.photo_url ?? null,
       role: identity.role,
       permissions: identity.permissions,
