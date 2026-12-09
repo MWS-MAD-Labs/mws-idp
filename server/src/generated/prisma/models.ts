@@ -8,6 +8,7 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/MentoringCheckin.ts'
 export type * from './models/IdpEntry.ts'
 export type * from './models/IdpChangeRequest.ts'
 export type * from './models/IdpDocument.ts'

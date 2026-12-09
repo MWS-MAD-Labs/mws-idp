@@ -19,6 +19,7 @@ export type AcademicCalendarSemester = {
 
 export type AcademicCalendar = {
   academicYear: string;
+  status?: "ACTIVE" | "COMPLETED" | "UPCOMING";
   startDate: string;
   endDate: string;
   semesters: AcademicCalendarSemester[];

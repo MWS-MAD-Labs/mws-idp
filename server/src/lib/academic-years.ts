@@ -9,6 +9,7 @@ import { z } from "zod";
 
 export type CentralAcademicYear = AcademicCalendar & {
   academicYearId: string;
+  status?: "ACTIVE" | "COMPLETED" | "UPCOMING";
   semesters: Array<AcademicCalendar["semesters"][number] & {
     semesterId: string;
   }>;
@@ -33,6 +34,7 @@ const centralAcademicYearResponseSchema = z.object({
         .object({
           academic_year_id: z.string().trim().min(1).max(191),
           academic_year: z.string().regex(/^(\d{4})\/(\d{4})$/),
+          status: z.enum(["ACTIVE", "COMPLETED", "UPCOMING"]).optional(),
           start_date: isoDateSchema,
           end_date: isoDateSchema.nullable(),
           semesters: z
@@ -118,6 +120,7 @@ export function parseCentralAcademicYears(
     return {
       academicYearId: year.academic_year_id,
       academicYear: year.academic_year,
+      ...(year.status ? { status: year.status } : {}),
       startDate: year.start_date,
       endDate:
         year.end_date ??
@@ -169,4 +172,17 @@ export async function listCentralAcademicYears(): Promise<CentralAcademicYear[]>
   }
   cache = { data, expiresAt: Date.now() + 5 * 60 * 1_000 };
   return data;
+}
+
+export async function academicYearForDate(date: Date) {
+  const calendars = await listCentralAcademicYears();
+  const time = date.getTime();
+  const calendar = calendars.find((item) => {
+    const start = new Date(`${item.startDate}T00:00:00+07:00`).getTime();
+    const end = new Date(`${item.endDate}T23:59:59.999+07:00`).getTime();
+    return time >= start && time <= end;
+  });
+  return calendar
+    ? { academicYearId: calendar.academicYearId, academicYearName: calendar.academicYear }
+    : { academicYearId: null, academicYearName: null };
 }

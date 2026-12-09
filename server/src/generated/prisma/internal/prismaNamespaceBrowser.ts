@@ -51,6 +51,7 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  MentoringCheckin: 'MentoringCheckin',
   IdpEntry: 'IdpEntry',
   IdpChangeRequest: 'IdpChangeRequest',
   IdpDocument: 'IdpDocument',
@@ -74,10 +75,28 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const MentoringCheckinScalarFieldEnum = {
+  id: 'id',
+  centralOrganizationId: 'centralOrganizationId',
+  staffPersonId: 'staffPersonId',
+  mentorPersonId: 'mentorPersonId',
+  month: 'month',
+  status: 'status',
+  comment: 'comment',
+  sessionDate: 'sessionDate',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MentoringCheckinScalarFieldEnum = (typeof MentoringCheckinScalarFieldEnum)[keyof typeof MentoringCheckinScalarFieldEnum]
+
+
 export const IdpEntryScalarFieldEnum = {
   id: 'id',
   centralOrganizationId: 'centralOrganizationId',
   centralPersonId: 'centralPersonId',
+  academicYearId: 'academicYearId',
+  academicYearName: 'academicYearName',
   category: 'category',
   activity: 'activity',
   durationMinutes: 'durationMinutes',

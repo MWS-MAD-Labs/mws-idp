@@ -21,13 +21,14 @@ import {
   isUniqueConstraintError,
   mutationReceiptData,
 } from "../lib/idempotency";
-import { listCentralAcademicYears } from "../lib/academic-years";
+import { academicYearForDate, listCentralAcademicYears } from "../lib/academic-years";
 
 type IdpInput = {
   category: IdpCategory;
   activity: string;
   durationMinutes: number;
 };
+
 
 type ListInput = {
   page: number;
@@ -204,8 +205,9 @@ export async function createOwnIdpEntry(
   if (cached) return cached;
   try {
     return await prisma.$transaction(async (transaction) => {
+      const academicYear = await academicYearForDate(new Date());
       const created = await transaction.idpEntry.create({
-        data: { ...ownerWhere(identity), ...input },
+        data: { ...ownerWhere(identity), ...input, ...academicYear },
         include: entryInclude,
       });
       await transaction.idpAuditLog.create({
@@ -352,6 +354,13 @@ export async function getOwnDashboardPeriods(identity: AuthIdentity) {
     DASHBOARD_PERIODS.map((period) => {
       const values = new Set([
         current[period],
+        ...(period === "yearly"
+          ? academicYears.map((year) => year.academicYear)
+          : period === "semester"
+            ? academicYears.flatMap((year) =>
+                year.semesters.map((semester) => `${year.academicYear}-S${semester.position}`),
+              )
+            : []),
         ...rows.map((row) =>
           periodValueForDate(period, row.createdAt, academicYears),
         ),
@@ -367,6 +376,13 @@ export async function getOwnDashboardPeriods(identity: AuthIdentity) {
           .map((value) => ({
             value,
             label: periodLabel(period, value, academicYears),
+            ...(period === "yearly" || period === "semester"
+              ? {
+                  status: academicYears
+                    .find((year) => value.startsWith(year.academicYear))
+                    ?.status?.toLowerCase(),
+                }
+              : {}),
           })),
       ];
     }),

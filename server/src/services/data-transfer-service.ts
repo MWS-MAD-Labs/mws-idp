@@ -17,6 +17,7 @@ import {
   toCategorySlug,
 } from "../lib/idp-contract";
 import { prisma } from "../lib/prisma";
+import { academicYearForDate } from "../lib/academic-years";
 import { IdpCategory } from "../generated/prisma/enums";
 import { documentNameSlug } from "./document-service";
 import {
@@ -540,6 +541,9 @@ export async function importDataBatch(
         copies.push(copy);
       }
       await prisma.$transaction(async (transaction) => {
+        const academicYear = row.createdAt
+          ? await academicYearForDate(row.createdAt)
+          : { academicYearId: null, academicYearName: null };
         const entry = await transaction.idpEntry.create({
           data: {
             centralOrganizationId: identity.organizationId,
@@ -547,6 +551,7 @@ export async function importDataBatch(
             category: row.category,
             activity: row.activity,
             durationMinutes: row.durationMinutes,
+            ...academicYear,
             createdAt: row.createdAt,
             updatedAt: row.createdAt,
             documents: {

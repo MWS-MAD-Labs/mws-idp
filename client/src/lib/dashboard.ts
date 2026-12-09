@@ -28,7 +28,7 @@ export type DashboardPeriods = {
   current: Record<DashboardPeriod, string>;
   options: Record<
     DashboardPeriod,
-    Array<{ value: string; label: string }>
+    Array<{ value: string; label: string; status?: "active" | "completed" | "upcoming" }>
   >;
 };
 

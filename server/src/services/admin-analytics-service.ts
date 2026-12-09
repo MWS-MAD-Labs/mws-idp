@@ -425,6 +425,13 @@ function periodOptions(
     DASHBOARD_PERIODS.map((period) => {
       const values = new Set([
         current[period],
+        ...(period === "yearly"
+          ? academicYears.map((year) => year.academicYear)
+          : period === "semester"
+            ? academicYears.flatMap((year) =>
+                year.semesters.map((semester) => `${year.academicYear}-S${semester.position}`),
+              )
+            : []),
         ...dates.map((row) =>
           periodValueForDate(period, row.createdAt, academicYears),
         ),
@@ -440,6 +447,13 @@ function periodOptions(
           .map((value) => ({
             value,
             label: periodLabel(period, value, academicYears),
+            ...(period === "yearly" || period === "semester"
+              ? {
+                  status: academicYears
+                    .find((year) => value.startsWith(year.academicYear))
+                    ?.status?.toLowerCase(),
+                }
+              : {}),
           })),
       ];
     }),

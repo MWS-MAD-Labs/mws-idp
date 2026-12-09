@@ -27,7 +27,8 @@ function NavigationGroup({
     (item) =>
       hasPermission(auth.session.permissions, item.permission) &&
       (!item.requiresReviewAccess || auth.session.canReviewIdpRequests) &&
-      (!item.requiresMentor || auth.session.isMentor),
+       (!item.requiresMentor || auth.session.isMentor) &&
+       (!item.requiresMentorOrSuperAdmin || auth.session.isMentor || auth.session.role === "SUPER_ADMIN"),
   );
   if (visibleItems.length === 0) return null;
 

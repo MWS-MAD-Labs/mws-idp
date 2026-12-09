@@ -57,6 +57,7 @@ import {
 } from "../services/analytics-export-service";
 import { DASHBOARD_PERIODS, periodDateRange } from "../lib/dashboard";
 import { downloadDocumentForPerson } from "../services/document-service";
+import { checkinInputSchema, listMentoringCheckins, saveMentoringCheckin } from "../services/mentoring-checkin-service";
 
 const adminRoutes = new Hono<AppEnv>();
 
@@ -73,6 +74,26 @@ const requireStaffReadOrMentor = createMiddleware<AppEnv>(async (context, next) 
     { error: { code: "forbidden", message: "You do not have permission to perform this action" } },
     403,
   );
+});
+
+const requireMentorCheckinAccess = createMiddleware<AppEnv>(async (context, next) => {
+  const identity = context.get("auth");
+  if (identity.role === "SUPER_ADMIN") return next();
+  if (identity.source === "employee" && (await listCentralMentees(identity.personId)).length > 0) return next();
+  return context.json({ error: { code: "forbidden", message: "Mentor or Super Admin access is required" } }, 403);
+});
+
+adminRoutes.get("/mentoring-checkins", requireMentorCheckinAccess, async (context) => {
+  const month = context.req.query("month") ?? new Date().toISOString().slice(0, 7);
+  return context.json({ data: await listMentoringCheckins(context.get("auth"), month) });
+});
+
+adminRoutes.put("/mentoring-checkins", requireMentorCheckinAccess, zValidator("json", checkinInputSchema), async (context) => {
+  try {
+    return context.json({ data: await saveMentoringCheckin(context.get("auth"), context.req.valid("json")) });
+  } catch (error) {
+    return context.json({ error: { code: "checkin_forbidden", message: error instanceof Error ? error.message : "Could not save check-in" } }, 403);
+  }
 });
 
 async function canViewStaffMember(

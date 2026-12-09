@@ -6,6 +6,7 @@ import {
   History,
   LayoutDashboard,
   UserRoundCheck,
+  CalendarCheck,
   UsersRound,
 } from "lucide-react";
 import type { AppPermission } from "./access-control";
@@ -18,6 +19,7 @@ export type NavigationItem = {
   icon: typeof LayoutDashboard;
   requiresReviewAccess?: boolean;
   requiresMentor?: boolean;
+  requiresMentorOrSuperAdmin?: boolean;
 };
 
 export const personalNavigation: NavigationItem[] = [
@@ -68,6 +70,15 @@ export const administrationNavigation: NavigationItem[] = [
     requiresMentor: true,
     end: true,
     icon: UserRoundCheck,
+  },
+  {
+    label: "Monthly Mentoring",
+    to: "/mentoring-checkins",
+    permission: "idp.read",
+    requiresMentor: true,
+    end: true,
+    icon: CalendarCheck,
+    requiresMentorOrSuperAdmin: true,
   },
   {
     label: "Staff Directory",

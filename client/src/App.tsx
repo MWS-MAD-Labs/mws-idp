@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/layout/Layout";
-import { AuthGate, RequireMentor, RequirePermission, RequireStaffOrMentor } from "./components/auth/AuthGate";
+import { AuthGate, RequireMentor, RequireMentorOrSuperAdmin, RequirePermission, RequireStaffOrMentor } from "./components/auth/AuthGate";
 import { AuthProvider } from "./contexts/AuthContext";
 import Dashboard from "./pages/Dashboard";
 import IdpTable from "./pages/IdpTable";
@@ -9,6 +9,7 @@ import LogSystem from "./pages/Admin/LogSystem";
 import User from "./pages/Admin/User";
 import UserActivities from "./pages/Admin/UserActivities";
 import MyMentees from "./pages/Admin/MyMentees";
+import MonthlyMentoring from "./pages/Admin/MonthlyMentoring";
 import IdpRequests from "./pages/Admin/IdpRequests";
 import DataTransfer from "./pages/Admin/DataTransfer";
 import AdminAnalytics from "./pages/Admin/AdminAnalytics";
@@ -121,6 +122,7 @@ export default function App() {
                   </RequireMentor>
                 }
               />
+              <Route path="/mentoring-checkins" element={<RequireMentorOrSuperAdmin><MonthlyMentoring /></RequireMentorOrSuperAdmin>} />
               <Route
                 path="/mentor-analytics"
                 element={

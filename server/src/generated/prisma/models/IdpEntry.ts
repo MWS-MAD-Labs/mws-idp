@@ -38,6 +38,8 @@ export type IdpEntryMinAggregateOutputType = {
   id: string | null
   centralOrganizationId: string | null
   centralPersonId: string | null
+  academicYearId: string | null
+  academicYearName: string | null
   category: $Enums.IdpCategory | null
   activity: string | null
   durationMinutes: number | null
@@ -49,6 +51,8 @@ export type IdpEntryMaxAggregateOutputType = {
   id: string | null
   centralOrganizationId: string | null
   centralPersonId: string | null
+  academicYearId: string | null
+  academicYearName: string | null
   category: $Enums.IdpCategory | null
   activity: string | null
   durationMinutes: number | null
@@ -60,6 +64,8 @@ export type IdpEntryCountAggregateOutputType = {
   id: number
   centralOrganizationId: number
   centralPersonId: number
+  academicYearId: number
+  academicYearName: number
   category: number
   activity: number
   durationMinutes: number
@@ -81,6 +87,8 @@ export type IdpEntryMinAggregateInputType = {
   id?: true
   centralOrganizationId?: true
   centralPersonId?: true
+  academicYearId?: true
+  academicYearName?: true
   category?: true
   activity?: true
   durationMinutes?: true
@@ -92,6 +100,8 @@ export type IdpEntryMaxAggregateInputType = {
   id?: true
   centralOrganizationId?: true
   centralPersonId?: true
+  academicYearId?: true
+  academicYearName?: true
   category?: true
   activity?: true
   durationMinutes?: true
@@ -103,6 +113,8 @@ export type IdpEntryCountAggregateInputType = {
   id?: true
   centralOrganizationId?: true
   centralPersonId?: true
+  academicYearId?: true
+  academicYearName?: true
   category?: true
   activity?: true
   durationMinutes?: true
@@ -201,6 +213,8 @@ export type IdpEntryGroupByOutputType = {
   id: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId: string | null
+  academicYearName: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -235,6 +249,8 @@ export type IdpEntryWhereInput = {
   id?: Prisma.UuidFilter<"IdpEntry"> | string
   centralOrganizationId?: Prisma.StringFilter<"IdpEntry"> | string
   centralPersonId?: Prisma.StringFilter<"IdpEntry"> | string
+  academicYearId?: Prisma.StringNullableFilter<"IdpEntry"> | string | null
+  academicYearName?: Prisma.StringNullableFilter<"IdpEntry"> | string | null
   category?: Prisma.EnumIdpCategoryFilter<"IdpEntry"> | $Enums.IdpCategory
   activity?: Prisma.StringFilter<"IdpEntry"> | string
   durationMinutes?: Prisma.IntFilter<"IdpEntry"> | number
@@ -248,6 +264,8 @@ export type IdpEntryOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   centralOrganizationId?: Prisma.SortOrder
   centralPersonId?: Prisma.SortOrder
+  academicYearId?: Prisma.SortOrderInput | Prisma.SortOrder
+  academicYearName?: Prisma.SortOrderInput | Prisma.SortOrder
   category?: Prisma.SortOrder
   activity?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
@@ -264,6 +282,8 @@ export type IdpEntryWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.IdpEntryWhereInput | Prisma.IdpEntryWhereInput[]
   centralOrganizationId?: Prisma.StringFilter<"IdpEntry"> | string
   centralPersonId?: Prisma.StringFilter<"IdpEntry"> | string
+  academicYearId?: Prisma.StringNullableFilter<"IdpEntry"> | string | null
+  academicYearName?: Prisma.StringNullableFilter<"IdpEntry"> | string | null
   category?: Prisma.EnumIdpCategoryFilter<"IdpEntry"> | $Enums.IdpCategory
   activity?: Prisma.StringFilter<"IdpEntry"> | string
   durationMinutes?: Prisma.IntFilter<"IdpEntry"> | number
@@ -277,6 +297,8 @@ export type IdpEntryOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   centralOrganizationId?: Prisma.SortOrder
   centralPersonId?: Prisma.SortOrder
+  academicYearId?: Prisma.SortOrderInput | Prisma.SortOrder
+  academicYearName?: Prisma.SortOrderInput | Prisma.SortOrder
   category?: Prisma.SortOrder
   activity?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
@@ -296,6 +318,8 @@ export type IdpEntryScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"IdpEntry"> | string
   centralOrganizationId?: Prisma.StringWithAggregatesFilter<"IdpEntry"> | string
   centralPersonId?: Prisma.StringWithAggregatesFilter<"IdpEntry"> | string
+  academicYearId?: Prisma.StringNullableWithAggregatesFilter<"IdpEntry"> | string | null
+  academicYearName?: Prisma.StringNullableWithAggregatesFilter<"IdpEntry"> | string | null
   category?: Prisma.EnumIdpCategoryWithAggregatesFilter<"IdpEntry"> | $Enums.IdpCategory
   activity?: Prisma.StringWithAggregatesFilter<"IdpEntry"> | string
   durationMinutes?: Prisma.IntWithAggregatesFilter<"IdpEntry"> | number
@@ -307,6 +331,8 @@ export type IdpEntryCreateInput = {
   id?: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId?: string | null
+  academicYearName?: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -320,6 +346,8 @@ export type IdpEntryUncheckedCreateInput = {
   id?: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId?: string | null
+  academicYearName?: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -333,6 +361,8 @@ export type IdpEntryUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -346,6 +376,8 @@ export type IdpEntryUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -359,6 +391,8 @@ export type IdpEntryCreateManyInput = {
   id?: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId?: string | null
+  academicYearName?: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -370,6 +404,8 @@ export type IdpEntryUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -381,6 +417,8 @@ export type IdpEntryUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -392,6 +430,8 @@ export type IdpEntryCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   centralOrganizationId?: Prisma.SortOrder
   centralPersonId?: Prisma.SortOrder
+  academicYearId?: Prisma.SortOrder
+  academicYearName?: Prisma.SortOrder
   category?: Prisma.SortOrder
   activity?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
@@ -407,6 +447,8 @@ export type IdpEntryMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   centralOrganizationId?: Prisma.SortOrder
   centralPersonId?: Prisma.SortOrder
+  academicYearId?: Prisma.SortOrder
+  academicYearName?: Prisma.SortOrder
   category?: Prisma.SortOrder
   activity?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
@@ -418,6 +460,8 @@ export type IdpEntryMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   centralOrganizationId?: Prisma.SortOrder
   centralPersonId?: Prisma.SortOrder
+  academicYearId?: Prisma.SortOrder
+  academicYearName?: Prisma.SortOrder
   category?: Prisma.SortOrder
   activity?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
@@ -434,8 +478,8 @@ export type IdpEntryScalarRelationFilter = {
   isNot?: Prisma.IdpEntryWhereInput
 }
 
-export type StringFieldUpdateOperationsInput = {
-  set?: string
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type EnumIdpCategoryFieldUpdateOperationsInput = {
@@ -448,10 +492,6 @@ export type IntFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
-}
-
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
 }
 
 export type IdpEntryCreateNestedOneWithoutChangeRequestsInput = {
@@ -486,6 +526,8 @@ export type IdpEntryCreateWithoutChangeRequestsInput = {
   id?: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId?: string | null
+  academicYearName?: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -498,6 +540,8 @@ export type IdpEntryUncheckedCreateWithoutChangeRequestsInput = {
   id?: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId?: string | null
+  academicYearName?: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -526,6 +570,8 @@ export type IdpEntryUpdateWithoutChangeRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -538,6 +584,8 @@ export type IdpEntryUncheckedUpdateWithoutChangeRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -550,6 +598,8 @@ export type IdpEntryCreateWithoutDocumentsInput = {
   id?: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId?: string | null
+  academicYearName?: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -562,6 +612,8 @@ export type IdpEntryUncheckedCreateWithoutDocumentsInput = {
   id?: string
   centralOrganizationId: string
   centralPersonId: string
+  academicYearId?: string | null
+  academicYearName?: string | null
   category: $Enums.IdpCategory
   activity: string
   durationMinutes: number
@@ -590,6 +642,8 @@ export type IdpEntryUpdateWithoutDocumentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -602,6 +656,8 @@ export type IdpEntryUncheckedUpdateWithoutDocumentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   centralOrganizationId?: Prisma.StringFieldUpdateOperationsInput | string
   centralPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  academicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  academicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory
   activity?: Prisma.StringFieldUpdateOperationsInput | string
   durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
@@ -654,6 +710,8 @@ export type IdpEntrySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   id?: boolean
   centralOrganizationId?: boolean
   centralPersonId?: boolean
+  academicYearId?: boolean
+  academicYearName?: boolean
   category?: boolean
   activity?: boolean
   durationMinutes?: boolean
@@ -668,6 +726,8 @@ export type IdpEntrySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   id?: boolean
   centralOrganizationId?: boolean
   centralPersonId?: boolean
+  academicYearId?: boolean
+  academicYearName?: boolean
   category?: boolean
   activity?: boolean
   durationMinutes?: boolean
@@ -679,6 +739,8 @@ export type IdpEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   id?: boolean
   centralOrganizationId?: boolean
   centralPersonId?: boolean
+  academicYearId?: boolean
+  academicYearName?: boolean
   category?: boolean
   activity?: boolean
   durationMinutes?: boolean
@@ -690,6 +752,8 @@ export type IdpEntrySelectScalar = {
   id?: boolean
   centralOrganizationId?: boolean
   centralPersonId?: boolean
+  academicYearId?: boolean
+  academicYearName?: boolean
   category?: boolean
   activity?: boolean
   durationMinutes?: boolean
@@ -697,7 +761,7 @@ export type IdpEntrySelectScalar = {
   updatedAt?: boolean
 }
 
-export type IdpEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "centralOrganizationId" | "centralPersonId" | "category" | "activity" | "durationMinutes" | "createdAt" | "updatedAt", ExtArgs["result"]["idpEntry"]>
+export type IdpEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "centralOrganizationId" | "centralPersonId" | "academicYearId" | "academicYearName" | "category" | "activity" | "durationMinutes" | "createdAt" | "updatedAt", ExtArgs["result"]["idpEntry"]>
 export type IdpEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   documents?: boolean | Prisma.IdpEntry$documentsArgs<ExtArgs>
   changeRequests?: boolean | Prisma.IdpEntry$changeRequestsArgs<ExtArgs>
@@ -716,6 +780,8 @@ export type $IdpEntryPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     id: string
     centralOrganizationId: string
     centralPersonId: string
+    academicYearId: string | null
+    academicYearName: string | null
     category: $Enums.IdpCategory
     activity: string
     durationMinutes: number
@@ -1149,6 +1215,8 @@ export interface IdpEntryFieldRefs {
   readonly id: Prisma.FieldRef<"IdpEntry", 'String'>
   readonly centralOrganizationId: Prisma.FieldRef<"IdpEntry", 'String'>
   readonly centralPersonId: Prisma.FieldRef<"IdpEntry", 'String'>
+  readonly academicYearId: Prisma.FieldRef<"IdpEntry", 'String'>
+  readonly academicYearName: Prisma.FieldRef<"IdpEntry", 'String'>
   readonly category: Prisma.FieldRef<"IdpEntry", 'IdpCategory'>
   readonly activity: Prisma.FieldRef<"IdpEntry", 'String'>
   readonly durationMinutes: Prisma.FieldRef<"IdpEntry", 'Int'>

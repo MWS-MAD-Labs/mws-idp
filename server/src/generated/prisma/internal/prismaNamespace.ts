@@ -397,6 +397,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
+  MentoringCheckin: 'MentoringCheckin',
   IdpEntry: 'IdpEntry',
   IdpChangeRequest: 'IdpChangeRequest',
   IdpDocument: 'IdpDocument',
@@ -417,10 +418,84 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "idpEntry" | "idpChangeRequest" | "idpDocument" | "idpAuditLog" | "idpMutationReceipt"
+    modelProps: "mentoringCheckin" | "idpEntry" | "idpChangeRequest" | "idpDocument" | "idpAuditLog" | "idpMutationReceipt"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
+    MentoringCheckin: {
+      payload: Prisma.$MentoringCheckinPayload<ExtArgs>
+      fields: Prisma.MentoringCheckinFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MentoringCheckinFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MentoringCheckinFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>
+        }
+        findFirst: {
+          args: Prisma.MentoringCheckinFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MentoringCheckinFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>
+        }
+        findMany: {
+          args: Prisma.MentoringCheckinFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>[]
+        }
+        create: {
+          args: Prisma.MentoringCheckinCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>
+        }
+        createMany: {
+          args: Prisma.MentoringCheckinCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MentoringCheckinCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>[]
+        }
+        delete: {
+          args: Prisma.MentoringCheckinDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>
+        }
+        update: {
+          args: Prisma.MentoringCheckinUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>
+        }
+        deleteMany: {
+          args: Prisma.MentoringCheckinDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MentoringCheckinUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MentoringCheckinUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>[]
+        }
+        upsert: {
+          args: Prisma.MentoringCheckinUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MentoringCheckinPayload>
+        }
+        aggregate: {
+          args: Prisma.MentoringCheckinAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMentoringCheckin>
+        }
+        groupBy: {
+          args: Prisma.MentoringCheckinGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MentoringCheckinGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MentoringCheckinCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MentoringCheckinCountAggregateOutputType> | number
+        }
+      }
+    }
     IdpEntry: {
       payload: Prisma.$IdpEntryPayload<ExtArgs>
       fields: Prisma.IdpEntryFieldRefs
@@ -830,10 +905,28 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const MentoringCheckinScalarFieldEnum = {
+  id: 'id',
+  centralOrganizationId: 'centralOrganizationId',
+  staffPersonId: 'staffPersonId',
+  mentorPersonId: 'mentorPersonId',
+  month: 'month',
+  status: 'status',
+  comment: 'comment',
+  sessionDate: 'sessionDate',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MentoringCheckinScalarFieldEnum = (typeof MentoringCheckinScalarFieldEnum)[keyof typeof MentoringCheckinScalarFieldEnum]
+
+
 export const IdpEntryScalarFieldEnum = {
   id: 'id',
   centralOrganizationId: 'centralOrganizationId',
   centralPersonId: 'centralPersonId',
+  academicYearId: 'academicYearId',
+  academicYearName: 'academicYearName',
   category: 'category',
   activity: 'activity',
   durationMinutes: 'durationMinutes',
@@ -980,6 +1073,34 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMod
 
 
 /**
+ * Reference to a field of type 'DateTime'
+ */
+export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime[]'
+ */
+export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'MentoringCheckinStatus'
+ */
+export type EnumMentoringCheckinStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MentoringCheckinStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'MentoringCheckinStatus[]'
+ */
+export type ListEnumMentoringCheckinStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MentoringCheckinStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'IdpCategory'
  */
 export type EnumIdpCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IdpCategory'>
@@ -1004,20 +1125,6 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
-
-
-/**
- * Reference to a field of type 'DateTime'
- */
-export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
-    
-
-
-/**
- * Reference to a field of type 'DateTime[]'
- */
-export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
 
 
@@ -1241,6 +1348,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
  */
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
+  mentoringCheckin?: Prisma.MentoringCheckinOmit
   idpEntry?: Prisma.IdpEntryOmit
   idpChangeRequest?: Prisma.IdpChangeRequestOmit
   idpDocument?: Prisma.IdpDocumentOmit

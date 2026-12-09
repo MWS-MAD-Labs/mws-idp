@@ -58,3 +58,11 @@ export const IdpChangeRequestStatus = {
 } as const
 
 export type IdpChangeRequestStatus = (typeof IdpChangeRequestStatus)[keyof typeof IdpChangeRequestStatus]
+
+
+export const MentoringCheckinStatus = {
+  COMPLETED: 'COMPLETED',
+  UNABLE_TO_MEET: 'UNABLE_TO_MEET'
+} as const
+
+export type MentoringCheckinStatus = (typeof MentoringCheckinStatus)[keyof typeof MentoringCheckinStatus]
