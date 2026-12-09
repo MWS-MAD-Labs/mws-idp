@@ -234,24 +234,24 @@ export function canAccessStaffActivity(
   return Boolean(viewerUnitId && targetUnitId.trim() === viewerUnitId);
 }
 
+export function canOverrideIdpRequests(role: AppRole): boolean {
+  return role === "SUPER_ADMIN";
+}
+
+// Approval by role only. Who approves a request:
+// - the staff member's active mentor (checked separately, any role);
+// - otherwise a Unit Admin (role ADMIN) of the requester's unit;
+// - Super Admin can always override.
+// Unit Admins must also confirm the requester has no active mentor.
 export function canReviewIdpRequest(
   role: AppRole,
-  viewer: Pick<EmployeeProfile, "unit_id" | "job_position" | "job_level"> | null,
+  viewer: Pick<EmployeeProfile, "unit_id"> | null,
   requesterUnitId: string,
 ): boolean {
-  if (canAccessAllStaffUnits(role)) return true;
-  const sameUnit = Boolean(
-    viewer?.unit_id.trim() &&
-      viewer.unit_id.trim() === requesterUnitId.trim(),
-  );
-  if (!sameUnit) return false;
-  const leadership = [viewer?.job_position ?? "", viewer?.job_level ?? ""].map(
-    normalizedStaffLabel,
-  );
-  const isHead = leadership.some((value) =>
-    /(^| )(head|kepala)( |$)/.test(value),
-  );
-  return role === "ADMIN" || role === "DIRECTOR" || isHead;
+  if (canOverrideIdpRequests(role)) return true;
+  if (role !== "ADMIN") return false;
+  const viewerUnitId = viewer?.unit_id.trim();
+  return Boolean(viewerUnitId && viewerUnitId === requesterUnitId.trim());
 }
 
 export type MentorAssignment = {
@@ -263,8 +263,11 @@ export type MentorAssignment = {
 
 const menteeCache = new Map<string, { assignments: MentorAssignment[]; expiresAt: number }>();
 
+let mentoredCache: { personIds: Set<string>; expiresAt: number; applicationId: string } | null = null;
+
 export function clearCentralMentorCache(): void {
   menteeCache.clear();
+  mentoredCache = null;
 }
 
 async function fetchMentorAssignments(
@@ -314,6 +317,24 @@ export async function listCentralMenteesOrEmpty(mentorPersonId: string): Promise
   } catch {
     return [];
   }
+}
+
+// Everyone who currently has an effective mentor. Throws when Central is
+// unavailable so callers can fail closed.
+export async function listCentralMentoredPersonIds(): Promise<Set<string>> {
+  const applicationId = centralApplicationId();
+  if (
+    mentoredCache &&
+    mentoredCache.applicationId === applicationId &&
+    mentoredCache.expiresAt > Date.now()
+  ) {
+    return mentoredCache.personIds;
+  }
+  const personIds = new Set(
+    (await fetchMentorAssignments({})).map((row) => row.mentee.person_id),
+  );
+  mentoredCache = { personIds, applicationId, expiresAt: Date.now() + centralAccessCacheMs() };
+  return personIds;
 }
 
 export async function lookupCentralMentor(menteePersonId: string): Promise<MentorAssignment | null> {

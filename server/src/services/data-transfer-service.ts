@@ -614,7 +614,7 @@ export async function importDataBatch(
   };
 }
 
-function styleWorksheet(worksheet: ExcelJS.Worksheet) {
+export function styleWorksheet(worksheet: ExcelJS.Worksheet) {
   worksheet.views = [{ state: "frozen", ySplit: 1 }];
   worksheet.autoFilter = {
     from: { row: 1, column: 1 },

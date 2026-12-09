@@ -2,6 +2,8 @@ import {
   AlertCircle,
   ChartNoAxesCombined,
   ChevronDown,
+  Download,
+  LoaderCircle,
   RefreshCcw,
   Target,
   UsersRound,
@@ -19,7 +21,7 @@ import {
   formatAnalyticsPercent,
   type AdminAnalyticsData,
 } from "../../lib/admin-analytics";
-import { apiRequest } from "../../lib/api";
+import { apiRequest, apiUrl } from "../../lib/api";
 import type { DashboardPeriod } from "../../lib/dashboard";
 import { categoryLabel } from "../../lib/idp";
 
@@ -39,6 +41,8 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
   const [attempt, setAttempt] = useState(0);
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [staffSort, setStaffSort] = useState<StaffSort>("most");
+  const [downloading, setDownloading] = useState<"pdf" | "xlsx" | null>(null);
+  const [downloadError, setDownloadError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,6 +64,38 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
       });
     return () => controller.abort();
   }, [attempt, mentor, period, selectedUnitId, selectedValue]);
+
+  async function download(format: "pdf" | "xlsx") {
+    if (!data) return;
+    setDownloading(format);
+    setDownloadError("");
+    const query = new URLSearchParams({ period, value: data.period.value, format });
+    if (!mentor && selectedUnitId) query.set("unitId", selectedUnitId);
+    try {
+      const response = await fetch(
+        apiUrl(`/api/admin/${mentor ? "mentor-analytics" : "analytics"}/export?${query.toString()}`),
+        { credentials: "include", signal: AbortSignal.timeout(120_000) },
+      );
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+        throw new Error(payload?.error?.message || "The file could not be generated.");
+      }
+      const disposition = response.headers.get("Content-Disposition") ?? "";
+      const name = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? `analytics.${format}`;
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setDownloadError(error instanceof Error && error.message ? error.message : "The file could not be generated.");
+    } finally {
+      setDownloading(null);
+    }
+  }
 
   function changePeriod(nextPeriod: DashboardPeriod) {
     if (nextPeriod === period || !data) return;
@@ -139,6 +175,17 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
                 Percentage-based performance overview for {data?.scope.allUnits ? "all accessible units" : data?.scope.label ?? "your staff scope"}.
               </p>
             </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+            <div className="flex gap-2">
+              {(["pdf", "xlsx"] as const).map((format) => (
+                <button key={format} type="button" onClick={() => void download(format)} disabled={!data || state === "loading" || downloading !== null} className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none">
+                  {downloading === format ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}
+                  {downloading === format ? "Preparing…" : format === "pdf" ? "PDF" : "Excel"}
+                </button>
+              ))}
+            </div>
+            {downloadError ? <p role="alert" className="max-w-xs text-xs text-red-700 sm:text-right">{downloadError}</p> : null}
           </div>
         </header>
 

@@ -30,7 +30,8 @@ type AuditAction =
   | "REJECT_EDIT"
   | "REJECT_DELETE"
   | "EXPIRE_EDIT"
-  | "EXPIRE_DELETE";
+  | "EXPIRE_DELETE"
+  | "EXPORT_ANALYTICS";
 
 type AuditLog = {
   id: string;
@@ -73,6 +74,7 @@ const actionLabels: Record<AuditAction, string> = {
   REJECT_DELETE: "Rejected IDP deletion",
   EXPIRE_EDIT: "Edit request expired",
   EXPIRE_DELETE: "Delete request expired",
+  EXPORT_ANALYTICS: "Downloaded analytics",
 };
 
 const summaryMetadataKeys = new Set([

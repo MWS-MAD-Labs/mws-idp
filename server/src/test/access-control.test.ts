@@ -161,8 +161,10 @@ describe("Central employee directory", () => {
     expect(canAccessStaffActivity(null, "unit-primary")).toBe(false);
     expect(canReviewIdpRequest("ADMIN", head, "unit-secondary")).toBe(true);
     expect(canReviewIdpRequest("ADMIN", head, "unit-primary")).toBe(false);
-    expect(canReviewIdpRequest("USER", head, "unit-secondary")).toBe(true);
-    expect(canReviewIdpRequest("DIRECTOR", head, "unit-primary")).toBe(true);
+    // A Head by job title alone, or a Director, no longer approves by role.
+    expect(canReviewIdpRequest("USER", head, "unit-secondary")).toBe(false);
+    expect(canReviewIdpRequest("DIRECTOR", head, "unit-secondary")).toBe(false);
+    expect(canReviewIdpRequest("DIRECTOR", head, "unit-primary")).toBe(false);
     expect(canReviewIdpRequest("SUPER_ADMIN", null, "unit-primary")).toBe(true);
   });
 });

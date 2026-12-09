@@ -1,9 +1,11 @@
 import type { AuthIdentity } from "../lib/auth";
 import {
-  canAccessAllStaffUnits,
+  canOverrideIdpRequests,
   canReviewIdpRequest,
+  CentralUnavailableError,
   isCentralMentorOf,
   listCentralMenteesOrEmpty,
+  listCentralMentoredPersonIds,
   lookupCentralEmployee,
 } from "../lib/central-access";
 import { deleteDocumentObject } from "../lib/document-storage";
@@ -78,7 +80,7 @@ export class PendingChangeRequestError extends Error {
 
 export class ReviewForbiddenError extends Error {
   constructor(
-    message = "Only the respective Head of Unit or Unit Admin can review this request",
+    message = "Only the staff member's mentor, or a Unit Admin when the staff member has no mentor, can review this request",
   ) {
     super(message);
     this.name = "ReviewForbiddenError";
@@ -343,22 +345,35 @@ export async function listReviewRequests(
     identity.source === "employee" ? listCentralMenteesOrEmpty(identity.personId) : Promise.resolve([]),
   ]);
   const unitId = reviewer?.unit_id.trim();
-  const reviewsUnit = canReviewIdpRequest(identity.role, reviewer, unitId ?? "");
+  const override = canOverrideIdpRequests(identity.role);
+  const reviewsUnit = !override && canReviewIdpRequest(identity.role, reviewer, unitId ?? "");
   const menteeIds = mentees
     .map((row) => row.mentee.person_id)
     .filter((personId) => personId !== identity.personId);
-  if (!reviewsUnit && menteeIds.length === 0) {
+  if (!override && !reviewsUnit && menteeIds.length === 0) {
     throw new ReviewForbiddenError();
   }
-  // Unit reviewers see their unit; mentors also see their mentees from any unit.
-  const scope = canAccessAllStaffUnits(identity.role)
-    ? {}
-    : {
-        OR: [
-          ...(reviewsUnit ? [{ requesterUnitId: unitId }] : []),
-          ...(menteeIds.length ? [{ requesterPersonId: { in: menteeIds } }] : []),
-        ],
-      };
+  // Unit Admins only handle staff without an active mentor. If Central cannot
+  // tell us who has a mentor, the unit part stays empty (fail closed).
+  let mentoredIds: string[] | null = null;
+  if (reviewsUnit) {
+    try {
+      mentoredIds = [...(await listCentralMentoredPersonIds())];
+    } catch {
+      mentoredIds = null;
+    }
+  }
+  const unitScope = reviewsUnit && mentoredIds
+    ? [{
+        requesterUnitId: unitId,
+        ...(mentoredIds.length ? { requesterPersonId: { notIn: mentoredIds } } : {}),
+      }]
+    : [];
+  const menteeScope = menteeIds.length ? [{ requesterPersonId: { in: menteeIds } }] : [];
+  if (!override && unitScope.length === 0 && menteeScope.length === 0) {
+    throw new CentralUnavailableError();
+  }
+  const scope = override ? {} : { OR: [...unitScope, ...menteeScope] };
   const where = {
     centralOrganizationId: identity.organizationId,
     status: input.status.toUpperCase() as "PENDING" | "APPROVED" | "REJECTED",
@@ -414,6 +429,24 @@ export async function listReviewRequests(
   };
 }
 
+export async function canApproveRequest(
+  identity: Pick<AuthIdentity, "personId" | "role">,
+  reviewer: { unit_id: string } | null,
+  request: { requesterPersonId: string; requesterUnitId: string },
+): Promise<boolean> {
+  if (request.requesterPersonId === identity.personId) return false;
+  if (canOverrideIdpRequests(identity.role)) return true;
+  if (await isCentralMentorOf(identity.personId, request.requesterPersonId)) return true;
+  if (!canReviewIdpRequest(identity.role, reviewer, request.requesterUnitId)) return false;
+  // Unit Admin: only when the requester has no active mentor. Fails closed if
+  // Central cannot answer.
+  try {
+    return !(await listCentralMentoredPersonIds()).has(request.requesterPersonId);
+  } catch {
+    return false;
+  }
+}
+
 export async function reviewChangeRequest(
   identity: AuthIdentity,
   requestId: string,
@@ -448,10 +481,7 @@ export async function reviewChangeRequest(
   if (request.requesterPersonId === identity.personId) {
     throw new ReviewForbiddenError("You cannot review your own change request");
   }
-  if (
-    !canReviewIdpRequest(identity.role, reviewer, request.requesterUnitId) &&
-    !(await isCentralMentorOf(identity.personId, request.requesterPersonId))
-  ) {
+  if (!(await canApproveRequest(identity, reviewer, request))) {
     throw new ReviewForbiddenError();
   }
 

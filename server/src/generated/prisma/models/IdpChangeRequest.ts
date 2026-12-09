@@ -45,8 +45,6 @@ export type IdpChangeRequestMinAggregateOutputType = {
   type: $Enums.IdpChangeRequestType | null
   status: $Enums.IdpChangeRequestStatus | null
   proposedCategory: $Enums.IdpCategory | null
-  proposedAcademicYearId: string | null
-  proposedAcademicYearName: string | null
   proposedActivity: string | null
   proposedDurationMinutes: number | null
   reviewedByPersonId: string | null
@@ -68,8 +66,6 @@ export type IdpChangeRequestMaxAggregateOutputType = {
   type: $Enums.IdpChangeRequestType | null
   status: $Enums.IdpChangeRequestStatus | null
   proposedCategory: $Enums.IdpCategory | null
-  proposedAcademicYearId: string | null
-  proposedAcademicYearName: string | null
   proposedActivity: string | null
   proposedDurationMinutes: number | null
   reviewedByPersonId: string | null
@@ -91,8 +87,6 @@ export type IdpChangeRequestCountAggregateOutputType = {
   type: number
   status: number
   proposedCategory: number
-  proposedAcademicYearId: number
-  proposedAcademicYearName: number
   proposedActivity: number
   proposedDurationMinutes: number
   reviewedByPersonId: number
@@ -124,8 +118,6 @@ export type IdpChangeRequestMinAggregateInputType = {
   type?: true
   status?: true
   proposedCategory?: true
-  proposedAcademicYearId?: true
-  proposedAcademicYearName?: true
   proposedActivity?: true
   proposedDurationMinutes?: true
   reviewedByPersonId?: true
@@ -147,8 +139,6 @@ export type IdpChangeRequestMaxAggregateInputType = {
   type?: true
   status?: true
   proposedCategory?: true
-  proposedAcademicYearId?: true
-  proposedAcademicYearName?: true
   proposedActivity?: true
   proposedDurationMinutes?: true
   reviewedByPersonId?: true
@@ -170,8 +160,6 @@ export type IdpChangeRequestCountAggregateInputType = {
   type?: true
   status?: true
   proposedCategory?: true
-  proposedAcademicYearId?: true
-  proposedAcademicYearName?: true
   proposedActivity?: true
   proposedDurationMinutes?: true
   reviewedByPersonId?: true
@@ -280,8 +268,6 @@ export type IdpChangeRequestGroupByOutputType = {
   type: $Enums.IdpChangeRequestType
   status: $Enums.IdpChangeRequestStatus
   proposedCategory: $Enums.IdpCategory | null
-  proposedAcademicYearId: string | null
-  proposedAcademicYearName: string | null
   proposedActivity: string | null
   proposedDurationMinutes: number | null
   reviewedByPersonId: string | null
@@ -326,8 +312,6 @@ export type IdpChangeRequestWhereInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.EnumIdpCategoryNullableFilter<"IdpChangeRequest"> | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
-  proposedAcademicYearName?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
   proposedActivity?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
   proposedDurationMinutes?: Prisma.IntNullableFilter<"IdpChangeRequest"> | number | null
   reviewedByPersonId?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
@@ -350,8 +334,6 @@ export type IdpChangeRequestOrderByWithRelationInput = {
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   proposedCategory?: Prisma.SortOrderInput | Prisma.SortOrder
-  proposedAcademicYearId?: Prisma.SortOrderInput | Prisma.SortOrder
-  proposedAcademicYearName?: Prisma.SortOrderInput | Prisma.SortOrder
   proposedActivity?: Prisma.SortOrderInput | Prisma.SortOrder
   proposedDurationMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewedByPersonId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -377,8 +359,6 @@ export type IdpChangeRequestWhereUniqueInput = Prisma.AtLeast<{
   type?: Prisma.EnumIdpChangeRequestTypeFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.EnumIdpCategoryNullableFilter<"IdpChangeRequest"> | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
-  proposedAcademicYearName?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
   proposedActivity?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
   proposedDurationMinutes?: Prisma.IntNullableFilter<"IdpChangeRequest"> | number | null
   reviewedByPersonId?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
@@ -401,8 +381,6 @@ export type IdpChangeRequestOrderByWithAggregationInput = {
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   proposedCategory?: Prisma.SortOrderInput | Prisma.SortOrder
-  proposedAcademicYearId?: Prisma.SortOrderInput | Prisma.SortOrder
-  proposedAcademicYearName?: Prisma.SortOrderInput | Prisma.SortOrder
   proposedActivity?: Prisma.SortOrderInput | Prisma.SortOrder
   proposedDurationMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewedByPersonId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -432,8 +410,6 @@ export type IdpChangeRequestScalarWhereWithAggregatesInput = {
   type?: Prisma.EnumIdpChangeRequestTypeWithAggregatesFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusWithAggregatesFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.EnumIdpCategoryNullableWithAggregatesFilter<"IdpChangeRequest"> | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.StringNullableWithAggregatesFilter<"IdpChangeRequest"> | string | null
-  proposedAcademicYearName?: Prisma.StringNullableWithAggregatesFilter<"IdpChangeRequest"> | string | null
   proposedActivity?: Prisma.StringNullableWithAggregatesFilter<"IdpChangeRequest"> | string | null
   proposedDurationMinutes?: Prisma.IntNullableWithAggregatesFilter<"IdpChangeRequest"> | number | null
   reviewedByPersonId?: Prisma.StringNullableWithAggregatesFilter<"IdpChangeRequest"> | string | null
@@ -454,8 +430,6 @@ export type IdpChangeRequestCreateInput = {
   type: $Enums.IdpChangeRequestType
   status?: $Enums.IdpChangeRequestStatus
   proposedCategory?: $Enums.IdpCategory | null
-  proposedAcademicYearId?: string | null
-  proposedAcademicYearName?: string | null
   proposedActivity?: string | null
   proposedDurationMinutes?: number | null
   reviewedByPersonId?: string | null
@@ -478,8 +452,6 @@ export type IdpChangeRequestUncheckedCreateInput = {
   type: $Enums.IdpChangeRequestType
   status?: $Enums.IdpChangeRequestStatus
   proposedCategory?: $Enums.IdpCategory | null
-  proposedAcademicYearId?: string | null
-  proposedAcademicYearName?: string | null
   proposedActivity?: string | null
   proposedDurationMinutes?: number | null
   reviewedByPersonId?: string | null
@@ -500,8 +472,6 @@ export type IdpChangeRequestUpdateInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFieldUpdateOperationsInput | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFieldUpdateOperationsInput | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.NullableEnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  proposedAcademicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedActivity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedDurationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reviewedByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -524,8 +494,6 @@ export type IdpChangeRequestUncheckedUpdateInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFieldUpdateOperationsInput | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFieldUpdateOperationsInput | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.NullableEnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  proposedAcademicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedActivity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedDurationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reviewedByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -547,8 +515,6 @@ export type IdpChangeRequestCreateManyInput = {
   type: $Enums.IdpChangeRequestType
   status?: $Enums.IdpChangeRequestStatus
   proposedCategory?: $Enums.IdpCategory | null
-  proposedAcademicYearId?: string | null
-  proposedAcademicYearName?: string | null
   proposedActivity?: string | null
   proposedDurationMinutes?: number | null
   reviewedByPersonId?: string | null
@@ -569,8 +535,6 @@ export type IdpChangeRequestUpdateManyMutationInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFieldUpdateOperationsInput | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFieldUpdateOperationsInput | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.NullableEnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  proposedAcademicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedActivity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedDurationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reviewedByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -592,8 +556,6 @@ export type IdpChangeRequestUncheckedUpdateManyInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFieldUpdateOperationsInput | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFieldUpdateOperationsInput | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.NullableEnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  proposedAcademicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedActivity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedDurationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reviewedByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -625,8 +587,6 @@ export type IdpChangeRequestCountOrderByAggregateInput = {
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   proposedCategory?: Prisma.SortOrder
-  proposedAcademicYearId?: Prisma.SortOrder
-  proposedAcademicYearName?: Prisma.SortOrder
   proposedActivity?: Prisma.SortOrder
   proposedDurationMinutes?: Prisma.SortOrder
   reviewedByPersonId?: Prisma.SortOrder
@@ -652,8 +612,6 @@ export type IdpChangeRequestMaxOrderByAggregateInput = {
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   proposedCategory?: Prisma.SortOrder
-  proposedAcademicYearId?: Prisma.SortOrder
-  proposedAcademicYearName?: Prisma.SortOrder
   proposedActivity?: Prisma.SortOrder
   proposedDurationMinutes?: Prisma.SortOrder
   reviewedByPersonId?: Prisma.SortOrder
@@ -675,8 +633,6 @@ export type IdpChangeRequestMinOrderByAggregateInput = {
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   proposedCategory?: Prisma.SortOrder
-  proposedAcademicYearId?: Prisma.SortOrder
-  proposedAcademicYearName?: Prisma.SortOrder
   proposedActivity?: Prisma.SortOrder
   proposedDurationMinutes?: Prisma.SortOrder
   reviewedByPersonId?: Prisma.SortOrder
@@ -745,6 +701,10 @@ export type NullableEnumIdpCategoryFieldUpdateOperationsInput = {
   set?: $Enums.IdpCategory | null
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
 export type NullableIntFieldUpdateOperationsInput = {
   set?: number | null
   increment?: number
@@ -767,8 +727,6 @@ export type IdpChangeRequestCreateWithoutIdpEntryInput = {
   type: $Enums.IdpChangeRequestType
   status?: $Enums.IdpChangeRequestStatus
   proposedCategory?: $Enums.IdpCategory | null
-  proposedAcademicYearId?: string | null
-  proposedAcademicYearName?: string | null
   proposedActivity?: string | null
   proposedDurationMinutes?: number | null
   reviewedByPersonId?: string | null
@@ -789,8 +747,6 @@ export type IdpChangeRequestUncheckedCreateWithoutIdpEntryInput = {
   type: $Enums.IdpChangeRequestType
   status?: $Enums.IdpChangeRequestStatus
   proposedCategory?: $Enums.IdpCategory | null
-  proposedAcademicYearId?: string | null
-  proposedAcademicYearName?: string | null
   proposedActivity?: string | null
   proposedDurationMinutes?: number | null
   reviewedByPersonId?: string | null
@@ -841,8 +797,6 @@ export type IdpChangeRequestScalarWhereInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFilter<"IdpChangeRequest"> | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.EnumIdpCategoryNullableFilter<"IdpChangeRequest"> | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
-  proposedAcademicYearName?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
   proposedActivity?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
   proposedDurationMinutes?: Prisma.IntNullableFilter<"IdpChangeRequest"> | number | null
   reviewedByPersonId?: Prisma.StringNullableFilter<"IdpChangeRequest"> | string | null
@@ -863,8 +817,6 @@ export type IdpChangeRequestCreateManyIdpEntryInput = {
   type: $Enums.IdpChangeRequestType
   status?: $Enums.IdpChangeRequestStatus
   proposedCategory?: $Enums.IdpCategory | null
-  proposedAcademicYearId?: string | null
-  proposedAcademicYearName?: string | null
   proposedActivity?: string | null
   proposedDurationMinutes?: number | null
   reviewedByPersonId?: string | null
@@ -885,8 +837,6 @@ export type IdpChangeRequestUpdateWithoutIdpEntryInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFieldUpdateOperationsInput | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFieldUpdateOperationsInput | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.NullableEnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  proposedAcademicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedActivity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedDurationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reviewedByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -907,8 +857,6 @@ export type IdpChangeRequestUncheckedUpdateWithoutIdpEntryInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFieldUpdateOperationsInput | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFieldUpdateOperationsInput | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.NullableEnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  proposedAcademicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedActivity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedDurationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reviewedByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -929,8 +877,6 @@ export type IdpChangeRequestUncheckedUpdateManyWithoutIdpEntryInput = {
   type?: Prisma.EnumIdpChangeRequestTypeFieldUpdateOperationsInput | $Enums.IdpChangeRequestType
   status?: Prisma.EnumIdpChangeRequestStatusFieldUpdateOperationsInput | $Enums.IdpChangeRequestStatus
   proposedCategory?: Prisma.NullableEnumIdpCategoryFieldUpdateOperationsInput | $Enums.IdpCategory | null
-  proposedAcademicYearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  proposedAcademicYearName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedActivity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   proposedDurationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reviewedByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -954,8 +900,6 @@ export type IdpChangeRequestSelect<ExtArgs extends runtime.Types.Extensions.Inte
   type?: boolean
   status?: boolean
   proposedCategory?: boolean
-  proposedAcademicYearId?: boolean
-  proposedAcademicYearName?: boolean
   proposedActivity?: boolean
   proposedDurationMinutes?: boolean
   reviewedByPersonId?: boolean
@@ -978,8 +922,6 @@ export type IdpChangeRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   type?: boolean
   status?: boolean
   proposedCategory?: boolean
-  proposedAcademicYearId?: boolean
-  proposedAcademicYearName?: boolean
   proposedActivity?: boolean
   proposedDurationMinutes?: boolean
   reviewedByPersonId?: boolean
@@ -1002,8 +944,6 @@ export type IdpChangeRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   type?: boolean
   status?: boolean
   proposedCategory?: boolean
-  proposedAcademicYearId?: boolean
-  proposedAcademicYearName?: boolean
   proposedActivity?: boolean
   proposedDurationMinutes?: boolean
   reviewedByPersonId?: boolean
@@ -1026,8 +966,6 @@ export type IdpChangeRequestSelectScalar = {
   type?: boolean
   status?: boolean
   proposedCategory?: boolean
-  proposedAcademicYearId?: boolean
-  proposedAcademicYearName?: boolean
   proposedActivity?: boolean
   proposedDurationMinutes?: boolean
   reviewedByPersonId?: boolean
@@ -1038,7 +976,7 @@ export type IdpChangeRequestSelectScalar = {
   updatedAt?: boolean
 }
 
-export type IdpChangeRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "idpEntryId" | "centralOrganizationId" | "requesterPersonId" | "requesterName" | "requesterEmail" | "requesterUnitId" | "type" | "status" | "proposedCategory" | "proposedAcademicYearId" | "proposedAcademicYearName" | "proposedActivity" | "proposedDurationMinutes" | "reviewedByPersonId" | "reviewNote" | "reviewedAt" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["idpChangeRequest"]>
+export type IdpChangeRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "idpEntryId" | "centralOrganizationId" | "requesterPersonId" | "requesterName" | "requesterEmail" | "requesterUnitId" | "type" | "status" | "proposedCategory" | "proposedActivity" | "proposedDurationMinutes" | "reviewedByPersonId" | "reviewNote" | "reviewedAt" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["idpChangeRequest"]>
 export type IdpChangeRequestInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   idpEntry?: boolean | Prisma.IdpEntryDefaultArgs<ExtArgs>
 }
@@ -1065,8 +1003,6 @@ export type $IdpChangeRequestPayload<ExtArgs extends runtime.Types.Extensions.In
     type: $Enums.IdpChangeRequestType
     status: $Enums.IdpChangeRequestStatus
     proposedCategory: $Enums.IdpCategory | null
-    proposedAcademicYearId: string | null
-    proposedAcademicYearName: string | null
     proposedActivity: string | null
     proposedDurationMinutes: number | null
     reviewedByPersonId: string | null
@@ -1509,8 +1445,6 @@ export interface IdpChangeRequestFieldRefs {
   readonly type: Prisma.FieldRef<"IdpChangeRequest", 'IdpChangeRequestType'>
   readonly status: Prisma.FieldRef<"IdpChangeRequest", 'IdpChangeRequestStatus'>
   readonly proposedCategory: Prisma.FieldRef<"IdpChangeRequest", 'IdpCategory'>
-  readonly proposedAcademicYearId: Prisma.FieldRef<"IdpChangeRequest", 'String'>
-  readonly proposedAcademicYearName: Prisma.FieldRef<"IdpChangeRequest", 'String'>
   readonly proposedActivity: Prisma.FieldRef<"IdpChangeRequest", 'String'>
   readonly proposedDurationMinutes: Prisma.FieldRef<"IdpChangeRequest", 'Int'>
   readonly reviewedByPersonId: Prisma.FieldRef<"IdpChangeRequest", 'String'>

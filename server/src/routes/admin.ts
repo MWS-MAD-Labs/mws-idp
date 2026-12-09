@@ -51,6 +51,10 @@ import {
   getMentorAnalytics,
   getStaffAnalytics,
 } from "../services/admin-analytics-service";
+import {
+  AnalyticsExportTooLargeError,
+  exportAnalytics,
+} from "../services/analytics-export-service";
 import { DASHBOARD_PERIODS, periodDateRange } from "../lib/dashboard";
 import { downloadDocumentForPerson } from "../services/document-service";
 
@@ -106,23 +110,32 @@ const exportQuerySchema = z.object({
   format: z.enum(["csv", "xlsx"]).default("xlsx"),
 });
 
-const analyticsQuerySchema = z
-  .object({
-    period: z.enum(DASHBOARD_PERIODS).default("yearly"),
-    value: z.string().trim().min(1).max(32).optional(),
-    unitId: z.string().trim().min(1).max(191).optional(),
-  })
-  .superRefine((value, context) => {
-    try {
-      periodDateRange(value.period, value.value);
-    } catch {
-      context.addIssue({
-        code: "custom",
-        path: ["value"],
-        message: "Period value does not match the selected period",
-      });
-    }
-  });
+const analyticsQueryFields = z.object({
+  period: z.enum(DASHBOARD_PERIODS).default("yearly"),
+  value: z.string().trim().min(1).max(32).optional(),
+  unitId: z.string().trim().min(1).max(191).optional(),
+});
+
+function checkPeriodValue(
+  value: { period: (typeof DASHBOARD_PERIODS)[number]; value?: string },
+  context: z.RefinementCtx,
+) {
+  try {
+    periodDateRange(value.period, value.value);
+  } catch {
+    context.addIssue({
+      code: "custom",
+      path: ["value"],
+      message: "Period value does not match the selected period",
+    });
+  }
+}
+
+const analyticsQuerySchema = analyticsQueryFields.superRefine(checkPeriodValue);
+
+const analyticsExportQuerySchema = analyticsQueryFields
+  .extend({ format: z.enum(["xlsx", "pdf"]).default("xlsx") })
+  .superRefine(checkPeriodValue);
 
 const staffDocumentParamSchema = personParamSchema.extend(
   documentParamSchema.shape,
@@ -198,6 +211,78 @@ adminRoutes.get(
           409,
         );
       }
+      throw error;
+    }
+  },
+);
+
+function analyticsDownload(file: { data: Uint8Array; filename: string; contentType: string }) {
+  return new Response(file.data, {
+    headers: {
+      "Content-Type": file.contentType,
+      "Content-Disposition": `attachment; filename="${file.filename}"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function analyticsExportError(error: unknown) {
+  if (error instanceof AdminAnalyticsScopeError) {
+    return { status: 409 as const, body: { error: { code: "analytics_scope_unavailable", message: error.message } } };
+  }
+  if (error instanceof AnalyticsExportTooLargeError) {
+    return { status: 413 as const, body: { error: { code: "export_too_large", message: error.message } } };
+  }
+  return null;
+}
+
+adminRoutes.get(
+  "/analytics/export",
+  requirePermission("staff.read"),
+  zValidator("query", analyticsExportQuerySchema),
+  async (context) => {
+    const identity = context.get("auth");
+    if (
+      identity.role !== "ADMIN" &&
+      identity.role !== "DIRECTOR" &&
+      identity.role !== "SUPER_ADMIN"
+    ) {
+      return context.json(
+        {
+          error: {
+            code: "analytics_forbidden",
+            message: "Only Admin, Director, and Super Admin can download staff analytics",
+          },
+        },
+        403,
+      );
+    }
+    const { format, period, value, unitId } = context.req.valid("query");
+    try {
+      return analyticsDownload(
+        await exportAnalytics(identity, "staff", format, { period, value, unitId }),
+      );
+    } catch (error) {
+      const handled = analyticsExportError(error);
+      if (handled) return context.json(handled.body, handled.status);
+      throw error;
+    }
+  },
+);
+
+adminRoutes.get(
+  "/mentor-analytics/export",
+  requireStaffReadOrMentor,
+  zValidator("query", analyticsExportQuerySchema),
+  async (context) => {
+    const { format, period, value } = context.req.valid("query");
+    try {
+      return analyticsDownload(
+        await exportAnalytics(context.get("auth"), "mentor", format, { period, value }),
+      );
+    } catch (error) {
+      const handled = analyticsExportError(error);
+      if (handled) return context.json(handled.body, handled.status);
       throw error;
     }
   },

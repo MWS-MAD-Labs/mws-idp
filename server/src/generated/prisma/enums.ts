@@ -36,7 +36,8 @@ export const IdpAuditAction = {
   REJECT_EDIT: 'REJECT_EDIT',
   REJECT_DELETE: 'REJECT_DELETE',
   EXPIRE_EDIT: 'EXPIRE_EDIT',
-  EXPIRE_DELETE: 'EXPIRE_DELETE'
+  EXPIRE_DELETE: 'EXPIRE_DELETE',
+  EXPORT_ANALYTICS: 'EXPORT_ANALYTICS'
 } as const
 
 export type IdpAuditAction = (typeof IdpAuditAction)[keyof typeof IdpAuditAction]
