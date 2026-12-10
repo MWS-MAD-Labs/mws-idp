@@ -15,19 +15,16 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 
 const statusConfig = {
   green: {
-    className:
-      "border-[var(--status-green-border)] bg-[var(--status-green-bg)] text-[var(--status-green-text)]",
+    className: "size-2.5 rounded-full bg-emerald-500",
   },
   yellow: {
-    className:
-      "border-[var(--status-yellow-border)] bg-[var(--status-yellow-bg)] text-[var(--status-yellow-text)]",
+    className: "size-2.5 rounded-full bg-amber-400",
   },
   red: {
-    className:
-      "border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[var(--status-red-text)]",
+    className: "size-2.5 rounded-full bg-red-500",
   },
   none: {
-    className: "border-stone-200 bg-stone-50 text-stone-600",
+    className: "size-2.5 rounded-full bg-stone-400",
   },
 } as const;
 

@@ -43,10 +43,7 @@ let logoPng: Buffer | null | undefined;
 async function loadLogoPng() {
   if (logoPng !== undefined) return logoPng;
   try {
-    const path = new URL(
-      "../../../client/public/Millennia-World-School-Logo-Only.svg",
-      import.meta.url,
-    );
+    const path = new URL("../../assets/Millennia-World-School-Logo-Only.svg", import.meta.url);
     const svg = await Bun.file(path).text();
     logoPng = Buffer.from(
       new Resvg(svg, { fitTo: { mode: "width", value: 96 } }).render().asPng(),
