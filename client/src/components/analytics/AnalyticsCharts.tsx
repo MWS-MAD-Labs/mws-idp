@@ -277,7 +277,7 @@ export function CollapsibleTrendChart({
       </button>
       {isOpen ? (
         <div id={contentId} className="mt-6 border-t border-stone-100 pt-6">
-          <TrendChart data={data} />
+           <TrendChart data={data} />
         </div>
       ) : null}
     </div>

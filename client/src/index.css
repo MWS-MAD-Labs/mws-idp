@@ -64,6 +64,7 @@
   body {
     margin: 0;
     overflow: hidden;
+    overscroll-behavior: none;
     background: #ffffff;
     color: #1c1917;
     font-family: var(--font-sans);
@@ -71,6 +72,12 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @supports (padding: env(safe-area-inset-top)) {
+    body {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
   }
 
   button,

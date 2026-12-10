@@ -95,6 +95,14 @@ export function RequireMentorOrSuperAdmin({ children }: { children: ReactNode })
   return children;
 }
 
+export function RequireSuperAdmin({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  if (auth.status !== "authenticated" || auth.session.role !== "SUPER_ADMIN") {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
+
 export function RequirePermission({
   permission,
   children,

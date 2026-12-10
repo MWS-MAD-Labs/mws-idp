@@ -20,6 +20,7 @@ export type NavigationItem = {
   requiresReviewAccess?: boolean;
   requiresMentor?: boolean;
   requiresMentorOrSuperAdmin?: boolean;
+  requiresSuperAdmin?: boolean;
 };
 
 export const personalNavigation: NavigationItem[] = [
@@ -95,6 +96,7 @@ export const systemNavigation: NavigationItem[] = [
     to: "/data-transfer",
     permission: "staff.read",
     icon: DatabaseBackup,
+    requiresSuperAdmin: true,
   },
   {
     label: "System Logs",

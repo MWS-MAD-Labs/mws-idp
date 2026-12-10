@@ -137,10 +137,12 @@ export default function MonthlyMentoring() {
     if (!modal) return;
     setSaving(true);
     try {
+      const idempotencyKey = crypto.randomUUID();
       const result = await apiRequest<{ data: Checkin }>(
         "/api/admin/mentoring-checkins",
         {
           method: "PUT",
+          headers: { "Idempotency-Key": idempotencyKey },
           body: JSON.stringify({
             staffPersonId: modal.staffPersonId,
             month: `${selectedYear}-${String(modal.month).padStart(2, "0")}`,
@@ -167,14 +169,14 @@ export default function MonthlyMentoring() {
   }
 
   return (
-    <div className="w-full p-4 sm:p-6 lg:p-8">
+    <div className="w-full min-w-0 p-3 sm:p-6 lg:p-8">
       <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-        <header className="flex items-start justify-between gap-4 border-b border-stone-200 px-5 py-5 sm:px-6 lg:px-8">
-          <div className="flex items-start gap-4">
+        <header className="flex flex-col gap-4 border-b border-stone-200 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5 lg:px-8">
+          <div className="flex min-w-0 items-start gap-3 sm:gap-4">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
               <CalendarCheck size={22} />
             </span>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl font-bold text-brand-900 sm:text-2xl">
                 Monthly Mentoring
               </h1>
@@ -183,8 +185,8 @@ export default function MonthlyMentoring() {
               </p>
             </div>
           </div>
-          <div className="relative shrink-0">
-            <span className="mr-2 text-sm font-medium text-stone-700">Year</span>
+          <div className="relative flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-start">
+            <span className="text-sm font-medium text-stone-700">Year</span>
             <button type="button" aria-expanded={openDropdown === "year"} onClick={() => setOpenDropdown(openDropdown === "year" ? null : "year")} className="inline-flex min-h-10 min-w-28 items-center justify-between gap-3 rounded-xl border border-stone-300 bg-white px-3 text-left text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100">
               {selectedYear}
               {openDropdown === "year" ? (

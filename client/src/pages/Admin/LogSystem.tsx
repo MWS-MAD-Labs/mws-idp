@@ -4,6 +4,8 @@ import {
   ChevronRight,
   Clipboard,
   ClipboardList,
+  ChevronDown,
+  ChevronUp,
   LoaderCircle,
   RefreshCcw,
   RotateCcw,
@@ -371,6 +373,7 @@ function SystemLogDetail({ log, onClose }: { log: AuditLog; onClose: () => void 
 export default function LogSystem() {
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<AuditAction | "">("");
+  const [actionFocused, setActionFocused] = useState(false);
   const [selected, setSelected] = useState<AuditLog | null>(null);
   const [result, setResult] = useState<AuditResponse | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -434,16 +437,21 @@ export default function LogSystem() {
         <div className="flex flex-col gap-3 border-b border-stone-200 bg-stone-50/70 px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
           <label className="block w-full max-w-xs text-xs font-semibold text-stone-600">
             Activity type
+            <span className="relative mt-1.5 block">
             <select
               value={action}
-              onChange={(event) => changeAction(event.target.value as AuditAction | "")}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
+              onFocus={() => setActionFocused(true)}
+              onBlur={() => setActionFocused(false)}
+              onChange={(event) => { setActionFocused(false); changeAction(event.target.value as AuditAction | ""); }}
+              className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white px-3 pr-10 text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
             >
               <option value="">All activities</option>
               {Object.entries(actionLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
+            {actionFocused ? <ChevronUp aria-hidden="true" size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" /> : <ChevronDown aria-hidden="true" size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />}
+            </span>
           </label>
           <div className="flex items-center gap-3">
             {result ? (

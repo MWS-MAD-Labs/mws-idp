@@ -166,7 +166,7 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
 
   return (
     <div className="w-full p-4 sm:p-6 lg:p-8">
-      <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white" aria-busy={state === "loading"}>
+      <section className="rounded-2xl border border-stone-200 bg-white" aria-busy={state === "loading"}>
         <header className="flex flex-col gap-4 border-b border-stone-200 px-5 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-start gap-4">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
@@ -199,7 +199,7 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
             <label className="grid w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 text-sm font-medium text-stone-700 sm:flex sm:w-auto">
               <span className="shrink-0">Unit</span>
               <span className="relative min-w-0 flex-1 sm:min-w-72">
-                <select value={selectedUnitId} disabled={state === "loading"} onFocus={() => setUnitSelectFocused(true)} onBlur={() => setUnitSelectFocused(false)} onChange={(event) => changeUnit(event.target.value)} className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-base text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-wait disabled:bg-stone-50">
+                <select value={selectedUnitId} disabled={state === "loading"} onFocus={() => setUnitSelectFocused(true)} onBlur={() => setUnitSelectFocused(false)} onChange={(event) => { setUnitSelectFocused(false); changeUnit(event.target.value); }} className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-base text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-wait disabled:bg-stone-50">
                   <option value="">All units</option>
                   {data.scope.units.map((unit) => <option key={unit.id} value={unit.id}>{unit.label}</option>)}
                 </select>
@@ -252,12 +252,12 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
             </div>
 
             <section className="min-w-0 border-b border-stone-200 px-5 py-7 sm:px-6 lg:px-8">
-              <CollapsibleTrendChart data={data} description="Submitted hours over time. Open to inspect each period point." />
+              <CollapsibleTrendChart data={data} description="Submitted hours over time. Select a point to inspect its activity." />
             </section>
 
             <div className={showUnitParticipation ? "grid xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)] xl:divide-x xl:divide-stone-200" : ""}>
               {showUnitParticipation ? (
-                <section className="overflow-hidden px-5 py-7 sm:px-6 lg:px-8" aria-labelledby="unit-performance-title">
+                <section className="self-start px-5 py-7 sm:px-6 xl:sticky xl:top-4 lg:px-8" aria-labelledby="unit-performance-title">
                   <div className="mb-5 flex items-end justify-between gap-4"><div><h2 id="unit-performance-title" className="text-base font-bold text-stone-950">Unit performance</h2><p className="mt-1 text-sm text-stone-500">{category === "all" ? "All categories" : categoryLabel(category)} · percentage overview</p></div><span className="shrink-0 text-xs text-stone-500">{units.length} units</span></div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[520px] text-left text-sm">
@@ -274,15 +274,15 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
                 </section>
               ) : null}
 
-              <section className={`border-t border-stone-200 px-5 py-7 sm:px-6 lg:px-8 ${showUnitParticipation ? "xl:border-t-0" : ""}`} aria-labelledby="top-staff-title">
+              <section className={`self-start border-t border-stone-200 px-5 py-7 sm:px-6 lg:px-8 ${showUnitParticipation ? "xl:border-t-0" : ""}`} aria-labelledby="top-staff-title">
                 <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div><h2 id="top-staff-title" className="text-base font-bold text-stone-950">Top staff</h2><p className="mt-1 text-sm text-stone-500">Open a staff member to review their detailed analytics.</p></div>
-                  <div className="flex items-center justify-between gap-3 sm:justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
                     <span className="shrink-0 text-xs text-stone-500">{rankedStaff.length} staff</span>
-                    <label><span className="sr-only">Sort target achievement</span><span className="relative block"><select value={staffSort} onFocus={() => setSortSelectFocused(true)} onBlur={() => setSortSelectFocused(false)} onChange={(event) => setStaffSort(event.target.value as StaffSort)} className="min-h-11 appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-9 text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"><option value="most">Highest first</option><option value="least">Lowest first</option></select>{sortSelectFocused ? <ChevronUp aria-hidden="true" size={15} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" /> : <ChevronDown aria-hidden="true" size={15} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />}</span></label>
+                    <label><span className="sr-only">Sort target achievement</span><span className="relative block"><select value={staffSort} onFocus={() => setSortSelectFocused(true)} onBlur={() => setSortSelectFocused(false)} onChange={(event) => { setSortSelectFocused(false); setStaffSort(event.target.value as StaffSort); }} className="min-h-11 appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-9 text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"><option value="most">Highest first</option><option value="least">Lowest first</option></select>{sortSelectFocused ? <ChevronUp aria-hidden="true" size={15} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" /> : <ChevronDown aria-hidden="true" size={15} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />}</span></label>
                   </div>
                 </div>
-                <ol className="divide-y divide-stone-100">
+                 <ol className="divide-y divide-stone-100">
                   {rankedStaff.map((staff, index) => (
                     <li key={staff.personId}>
                       <Link to={`/staff/activities/${encodeURIComponent(staff.personId)}`} className="group grid min-h-16 w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">

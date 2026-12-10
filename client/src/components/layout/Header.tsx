@@ -54,7 +54,7 @@ export default function Header({
 
   return (
     <header className="relative z-30 shrink-0 border-b border-stone-200 bg-white">
-      <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="flex min-h-16 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
         {showNavigationTrigger ? (
           <button
             type="button"

@@ -6,6 +6,7 @@ import {
   RequireMentorOrSuperAdmin,
   RequirePermission,
   RequireStaffOrMentor,
+  RequireSuperAdmin,
 } from "./components/auth/AuthGate";
 import { AuthProvider } from "./contexts/AuthContext";
 import Dashboard from "./pages/Dashboard";
@@ -155,9 +156,9 @@ export default function App() {
               <Route
                 path="/data-transfer"
                 element={
-                  <RequirePermission permission="staff.read">
+                  <RequireSuperAdmin>
                     <DataTransfer />
-                  </RequirePermission>
+                  </RequireSuperAdmin>
                 }
               />
               <Route

@@ -249,7 +249,7 @@ export default function User() {
                   value={selectedStatus}
                   onFocus={() => setStatusSelectFocused(true)}
                   onBlur={() => setStatusSelectFocused(false)}
-                  onChange={(event) => changeStatus(event.target.value)}
+                  onChange={(event) => { setStatusSelectFocused(false); changeStatus(event.target.value); }}
                   className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-sm text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
                 >
                   <option value="ACTIVE">Active</option>

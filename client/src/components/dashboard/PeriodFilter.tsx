@@ -51,7 +51,7 @@ export function PeriodFilter({
   };
 
   return (
-    <div className="flex flex-col gap-3 border-b border-stone-200 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+    <div className="flex min-w-0 flex-col gap-3 border-b border-stone-200 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
       {/* Mobile Period Type */}
       <label className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 text-sm font-medium text-stone-700 sm:hidden">
         <span>View</span>
@@ -62,9 +62,10 @@ export function PeriodFilter({
             disabled={disabled}
             onFocus={() => setMobilePeriodFocused(true)}
             onBlur={() => setMobilePeriodFocused(false)}
-            onChange={(event) =>
-              onPeriodChange(event.target.value as DashboardPeriod)
-            }
+            onChange={(event) => {
+              setMobilePeriodFocused(false);
+              onPeriodChange(event.target.value as DashboardPeriod);
+            }}
             className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-base text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-wait disabled:bg-stone-50"
           >
             {dashboardPeriods.map((item) => (
@@ -101,12 +102,12 @@ export function PeriodFilter({
       {/* Period Filter */}
       <div className="flex min-w-0 flex-col items-end gap-2 sm:flex-1">
         {/* Row 1: Period + Dropdown */}
-        <div className="flex w-full items-center justify-end gap-3">
+        <div className="flex w-full min-w-0 items-center justify-end gap-3">
           <span className="shrink-0 text-sm font-medium text-stone-700">
             Period
           </span>
 
-          <div className="relative w-74 shrink-0">
+          <div className="relative w-full min-w-0 shrink sm:w-74 sm:shrink-0">
             <button
               type="button"
               disabled={disabled || !periods}

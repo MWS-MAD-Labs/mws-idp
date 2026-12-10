@@ -89,7 +89,11 @@ adminRoutes.get("/mentoring-checkins", requireMentorCheckinAccess, async (contex
 
 adminRoutes.put("/mentoring-checkins", requireMentorCheckinAccess, zValidator("json", checkinInputSchema), async (context) => {
   try {
-    return context.json({ data: await saveMentoringCheckin(context.get("auth"), context.req.valid("json")) });
+    const idempotencyKey = parseIdempotencyKey(context.req.header("Idempotency-Key"));
+    if (!idempotencyKey) {
+      return context.json({ error: { code: "invalid_idempotency_key", message: "A UUID Idempotency-Key header is required" } }, 400);
+    }
+    return context.json({ data: await saveMentoringCheckin(context.get("auth"), context.req.valid("json"), idempotencyKey) });
   } catch (error) {
     return context.json({ error: { code: "checkin_forbidden", message: error instanceof Error ? error.message : "Could not save check-in" } }, 403);
   }

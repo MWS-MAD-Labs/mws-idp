@@ -37,7 +37,7 @@ export default function Layout({ children }: LayoutProps) {
   }, [pathname]);
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-white">
+    <div className="flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-white">
       <Header
         showNavigationTrigger={hasSidebar}
         mobileNavigationOpen={mobileNavigationOpen}
@@ -54,7 +54,7 @@ export default function Layout({ children }: LayoutProps) {
         ) : null}
         <main
           ref={mainRef}
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-stone-50/60"
+          className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-stone-50/60"
         >
           {children}
         </main>
