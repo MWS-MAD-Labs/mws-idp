@@ -93,7 +93,7 @@ export default function Header({
             onClick={() => setProfileOpen((value) => !value)}
             aria-expanded={profileOpen}
             aria-controls="profile-menu"
-            aria-label="Open profile menu"
+            aria-label={profileOpen ? "Close profile menu" : "Open profile menu"}
             className="grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             <span className="grid size-10 place-items-center overflow-hidden rounded-full bg-brand-50 text-brand-800">

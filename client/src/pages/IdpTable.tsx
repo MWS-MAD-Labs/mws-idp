@@ -35,6 +35,10 @@ const requestStatusClass = {
   rejected: "bg-red-100 text-red-900",
 } as const;
 
+function requestLabel(value: string) {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
@@ -47,6 +51,7 @@ export default function IdpTable() {
   const { session } = useAuth();
   const [entries, setEntries] = useState<IdpEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [requestingDeleteId, setRequestingDeleteId] = useState<string | null>(
     null,
   );
@@ -57,15 +62,16 @@ export default function IdpTable() {
     void apiRequest<IdpListResponse>("/api/idp?pageSize=100", {
       signal: controller.signal,
     })
-      .then((result) => setEntries(result.data))
+      .then((result) => {
+        setEntries(result.data);
+        setLoadError(null);
+      })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "Could not load IDP entries.",
-        );
+        const message = error instanceof Error ? error.message : "Could not load IDP entries.";
+        setLoadError(message);
+        toast.error(message);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -152,6 +158,14 @@ export default function IdpTable() {
                 Loading IDP entries…
               </td>
             </tr>
+          ) : loadError ? (
+            <tr>
+              <td colSpan={8} className="px-5 py-20 text-center text-sm text-stone-600">
+                <p className="font-semibold text-stone-900">Could not load IDP entries.</p>
+                <p className="mt-1">Check your connection and try again.</p>
+                <button type="button" onClick={() => window.location.reload()} className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Try again</button>
+              </td>
+            </tr>
           ) : entries.length === 0 ? (
             <tr>
               <td
@@ -193,7 +207,7 @@ export default function IdpTable() {
                       className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${requestStatusClass[entry.latestRequest.status]}`}
                       title={entry.latestRequest.reviewNote ?? undefined}
                     >
-                      {entry.latestRequest.type} · {entry.latestRequest.status}
+                      {requestLabel(entry.latestRequest.type)} · {requestLabel(entry.latestRequest.status)}
                     </span>
                   ) : (
                     <span className="text-stone-500">No request</span>
@@ -204,6 +218,7 @@ export default function IdpTable() {
                     <Link
                       to={`/history/input/${entry.id}`}
                       aria-label={`View ${entry.activity}`}
+                      title="View activity"
                       className="rounded-lg p-2 text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     >
                       <Eye className="size-4" />
@@ -211,6 +226,7 @@ export default function IdpTable() {
                     <Link
                       to={`/history/input/${entry.id}/edit`}
                       aria-label={`Request edit for ${entry.activity}`}
+                      title={entry.latestRequest?.status === "pending" ? "Edit unavailable while request is pending" : "Request edit"}
                       aria-disabled={entry.latestRequest?.status === "pending"}
                       onClick={(event) => {
                         if (entry.latestRequest?.status === "pending")
@@ -228,6 +244,7 @@ export default function IdpTable() {
                         entry.latestRequest?.status === "pending"
                       }
                       aria-label={`Request deletion of ${entry.activity}`}
+                      title={entry.latestRequest?.status === "pending" ? "Delete unavailable while request is pending" : "Request deletion"}
                       className="rounded-lg p-2 text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {requestingDeleteId === entry.id ? (

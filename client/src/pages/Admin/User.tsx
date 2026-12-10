@@ -1,6 +1,7 @@
 import {
   Building2,
   ChevronDown,
+  ChevronUp,
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
@@ -79,6 +80,7 @@ export default function User() {
     auth.status === "authenticated" && auth.session.canViewAllStaffActivities;
   const [seeAllUnits, setSeeAllUnits] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("ACTIVE");
+  const [statusSelectFocused, setStatusSelectFocused] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -245,6 +247,8 @@ export default function User() {
               <div className="relative">
                 <select
                   value={selectedStatus}
+                  onFocus={() => setStatusSelectFocused(true)}
+                  onBlur={() => setStatusSelectFocused(false)}
                   onChange={(event) => changeStatus(event.target.value)}
                   className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-sm text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
                 >
@@ -252,11 +256,15 @@ export default function User() {
                   <option value="INACTIVE">Inactive</option>
                 </select>
 
-                <ChevronDown
+                {statusSelectFocused ? <ChevronUp
                   size={16}
                   strokeWidth={1.8}
                   className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500"
-                />
+                /> : <ChevronDown
+                  size={16}
+                  strokeWidth={1.8}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500"
+                />}
               </div>
             </label>
           </div>

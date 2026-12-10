@@ -2,6 +2,7 @@ import {
   AlertCircle,
   ChartNoAxesCombined,
   ChevronDown,
+  ChevronUp,
   Download,
   LoaderCircle,
   RefreshCcw,
@@ -43,6 +44,8 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
   const [staffSort, setStaffSort] = useState<StaffSort>("most");
   const [downloading, setDownloading] = useState<"pdf" | "xlsx" | null>(null);
   const [downloadError, setDownloadError] = useState("");
+  const [unitSelectFocused, setUnitSelectFocused] = useState(false);
+  const [sortSelectFocused, setSortSelectFocused] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -196,11 +199,11 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
             <label className="grid w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 text-sm font-medium text-stone-700 sm:flex sm:w-auto">
               <span className="shrink-0">Unit</span>
               <span className="relative min-w-0 flex-1 sm:min-w-72">
-                <select value={selectedUnitId} disabled={state === "loading"} onChange={(event) => changeUnit(event.target.value)} className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-base text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-wait disabled:bg-stone-50">
+                <select value={selectedUnitId} disabled={state === "loading"} onFocus={() => setUnitSelectFocused(true)} onBlur={() => setUnitSelectFocused(false)} onChange={(event) => changeUnit(event.target.value)} className="min-h-11 w-full appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-10 text-base text-stone-900 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100 disabled:cursor-wait disabled:bg-stone-50">
                   <option value="">All units</option>
                   {data.scope.units.map((unit) => <option key={unit.id} value={unit.id}>{unit.label}</option>)}
                 </select>
-                <ChevronDown aria-hidden="true" size={16} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />
+                {unitSelectFocused ? <ChevronUp aria-hidden="true" size={16} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" /> : <ChevronDown aria-hidden="true" size={16} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />}
               </span>
             </label>
           </div>
@@ -276,7 +279,7 @@ export default function AdminAnalytics({ mentor = false }: { mentor?: boolean })
                   <div><h2 id="top-staff-title" className="text-base font-bold text-stone-950">Top staff</h2><p className="mt-1 text-sm text-stone-500">Open a staff member to review their detailed analytics.</p></div>
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <span className="shrink-0 text-xs text-stone-500">{rankedStaff.length} staff</span>
-                    <label><span className="sr-only">Sort target achievement</span><span className="relative block"><select value={staffSort} onChange={(event) => setStaffSort(event.target.value as StaffSort)} className="min-h-11 appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-9 text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"><option value="most">Highest first</option><option value="least">Lowest first</option></select><ChevronDown aria-hidden="true" size={15} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" /></span></label>
+                    <label><span className="sr-only">Sort target achievement</span><span className="relative block"><select value={staffSort} onFocus={() => setSortSelectFocused(true)} onBlur={() => setSortSelectFocused(false)} onChange={(event) => setStaffSort(event.target.value as StaffSort)} className="min-h-11 appearance-none rounded-xl border border-stone-300 bg-white py-2 pl-3 pr-9 text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100"><option value="most">Highest first</option><option value="least">Lowest first</option></select>{sortSelectFocused ? <ChevronUp aria-hidden="true" size={15} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" /> : <ChevronDown aria-hidden="true" size={15} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />}</span></label>
                   </div>
                 </div>
                 <ol className="divide-y divide-stone-100">

@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   formatAnalyticsPercent,
@@ -262,10 +262,17 @@ export function CollapsibleTrendChart({
           <span className="mt-1 block text-sm text-stone-500">{description}</span>
         </span>
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-stone-100 text-stone-600 transition-colors group-hover:bg-stone-200">
-          <ChevronDown
-            aria-hidden="true"
-            className={`size-5 transition-transform duration-200 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
-          />
+          {isOpen ? (
+            <ChevronUp
+              aria-hidden="true"
+              className="size-5 transition-transform duration-200 motion-reduce:transition-none"
+            />
+          ) : (
+            <ChevronDown
+              aria-hidden="true"
+              className="size-5 transition-transform duration-200 motion-reduce:transition-none"
+            />
+          )}
         </span>
       </button>
       {isOpen ? (

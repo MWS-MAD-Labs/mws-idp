@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   dashboardPeriodLabels,
   dashboardPeriods,
@@ -25,6 +25,7 @@ export function PeriodFilter({
   onValueChange,
 }: PeriodFilterProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [mobilePeriodFocused, setMobilePeriodFocused] = useState(false);
 
   const selectedOption = periods?.options[period]?.find(
     (option) => option.value === value,
@@ -59,6 +60,8 @@ export function PeriodFilter({
           <select
             value={period}
             disabled={disabled}
+            onFocus={() => setMobilePeriodFocused(true)}
+            onBlur={() => setMobilePeriodFocused(false)}
             onChange={(event) =>
               onPeriodChange(event.target.value as DashboardPeriod)
             }
@@ -71,11 +74,7 @@ export function PeriodFilter({
             ))}
           </select>
 
-          <ChevronDown
-            size={16}
-            strokeWidth={1.8}
-            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500"
-          />
+          {mobilePeriodFocused ? <ChevronUp size={16} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" /> : <ChevronDown size={16} strokeWidth={1.8} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />}
         </div>
       </label>
 
@@ -129,11 +128,19 @@ export function PeriodFilter({
                 )}
               </span>
 
-              <ChevronDown
-                size={16}
-                strokeWidth={1.8}
-                className="shrink-0 text-stone-500"
-              />
+              {isOpen ? (
+                <ChevronUp
+                  size={16}
+                  strokeWidth={1.8}
+                  className="shrink-0 text-stone-500"
+                />
+              ) : (
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.8}
+                  className="shrink-0 text-stone-500"
+                />
+              )}
             </button>
 
             {/* Dropdown Options */}

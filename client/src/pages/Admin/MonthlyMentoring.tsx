@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import {
   CalendarCheck,
   ChevronDown,
+  ChevronUp,
   CircleHelp,
   LoaderCircle,
 } from "lucide-react";
@@ -68,6 +69,12 @@ export default function MonthlyMentoring() {
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [statusMenu, setStatusMenu] = useState<{
+    key: string;
+    top: number;
+    left: number;
+    above: boolean;
+  } | null>(null);
   const [notePopup, setNotePopup] = useState<{
     text: string;
     top: number;
@@ -180,7 +187,11 @@ export default function MonthlyMentoring() {
             <span className="mr-2 text-sm font-medium text-stone-700">Year</span>
             <button type="button" aria-expanded={openDropdown === "year"} onClick={() => setOpenDropdown(openDropdown === "year" ? null : "year")} className="inline-flex min-h-10 min-w-28 items-center justify-between gap-3 rounded-xl border border-stone-300 bg-white px-3 text-left text-sm font-medium text-stone-800 outline-none transition focus:border-brand-600 focus:ring-3 focus:ring-brand-100">
               {selectedYear}
-              <ChevronDown aria-hidden="true" size={15} className="text-stone-500" />
+              {openDropdown === "year" ? (
+                <ChevronUp aria-hidden="true" size={15} className="text-stone-500" />
+              ) : (
+                <ChevronDown aria-hidden="true" size={15} className="text-stone-500" />
+              )}
             </button>
             {openDropdown === "year" ? <div className="absolute right-0 z-30 mt-2 w-28 rounded-xl border border-stone-200 bg-white p-1 shadow-xl">
               {yearOptions.map((option) => <button key={option} type="button" onClick={() => { setSelectedYear(option); setOpenDropdown(null); }} className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-stone-50 ${option === selectedYear ? "bg-stone-50 text-brand-800" : "text-stone-700"}`}>{option}</button>)}
@@ -227,17 +238,28 @@ export default function MonthlyMentoring() {
                     </td>
                     {months.map((_, index) => {
                       const item = record(staff.person_id, index + 1);
+                      const cellKey = `${staff.person_id}::${index}`;
                       return (
                         <td key={index} className="w-32 min-w-32 px-2 py-3 text-center align-top">
                           <div className="flex items-center justify-center gap-1">
                             <div className="relative inline-block text-left">
-                              <button type="button" aria-expanded={openDropdown === `${staff.person_id}-${index}`} onClick={() => setOpenDropdown(openDropdown === `${staff.person_id}-${index}` ? null : `${staff.person_id}-${index}`)} className={`inline-flex min-h-9 max-w-36 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ring-inset ring-stone-200 ${item ? statusClasses[item.status] : "bg-white text-stone-500"}`}>
+                              <button type="button" aria-expanded={statusMenu?.key === cellKey} onClick={(event) => {
+                                if (statusMenu?.key === cellKey) {
+                                  setStatusMenu(null);
+                                  return;
+                                }
+                                const rect = event.currentTarget.getBoundingClientRect();
+                                const menuHeight = 250;
+                                const above = window.innerHeight - rect.bottom < menuHeight && rect.top > menuHeight;
+                                setStatusMenu({ key: cellKey, above, top: above ? rect.top - 8 : rect.bottom + 8, left: Math.min(Math.max(8, rect.left), window.innerWidth - 152) });
+                              }} className={`inline-flex min-h-9 max-w-36 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ring-inset ring-stone-200 ${item ? statusClasses[item.status] : "bg-white text-stone-500"}`}>
                                 <span className="truncate">{item ? statusLabels[item.status] : "Not Yet"}</span>
-                                <ChevronDown aria-hidden="true" size={13} className="shrink-0" />
+                                {statusMenu?.key === cellKey ? (
+                                  <ChevronUp aria-hidden="true" size={13} className="shrink-0" />
+                                ) : (
+                                  <ChevronDown aria-hidden="true" size={13} className="shrink-0" />
+                                )}
                               </button>
-                              {openDropdown === `${staff.person_id}-${index}` ? <div className="absolute left-1/2 z-30 mt-1 w-max min-w-36 -translate-x-1/2 rounded-xl border border-stone-200 bg-white p-1 shadow-xl">
-                              {statuses.map((status) => <button key={status} type="button" onClick={() => { changeStatus(staff.person_id, index + 1, status); setOpenDropdown(null); }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-stone-50 ${statusClasses[status].split(" ")[0]}`}>{statusLabels[status]}</button>)}
-                              </div> : null}
                             </div>
                             {item?.comment ? (
                               <span className="relative inline-flex">
@@ -263,6 +285,19 @@ export default function MonthlyMentoring() {
           </table>
         </div>
       </section>
+      {statusMenu ? (
+        <button type="button" aria-label="Close status menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setStatusMenu(null)} />
+      ) : null}
+      {statusMenu ? (
+        <div className={`fixed z-50 w-36 rounded-xl border border-stone-200 bg-white p-1 shadow-xl ${statusMenu.above ? "-translate-y-full" : ""}`} style={{ top: statusMenu.top, left: statusMenu.left }}>
+          {statuses.map((status) => {
+            const separator = statusMenu.key.lastIndexOf("::");
+            const staffPersonId = statusMenu.key.slice(0, separator);
+            const monthIndex = statusMenu.key.slice(separator + 2);
+            return <button key={status} type="button" onClick={() => { changeStatus(staffPersonId, Number(monthIndex) + 1, status); setStatusMenu(null); }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-stone-50 ${statusClasses[status].split(" ")[0]}`}>{statusLabels[status]}</button>;
+          })}
+        </div>
+      ) : null}
       {notePopup ? (
         <button
           type="button"
