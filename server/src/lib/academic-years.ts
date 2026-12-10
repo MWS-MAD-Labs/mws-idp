@@ -91,7 +91,9 @@ const centralAcademicYearResponseSchema = z.object({
         }),
     )
     .min(1)
-    .max(5),
+    // Central exposes the full academic-year history, not only the current
+    // and immediately previous years.
+    .max(100),
 });
 
 let cache: { data: CentralAcademicYear[]; expiresAt: number } | null = null;
