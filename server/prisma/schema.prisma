@@ -56,7 +56,11 @@ enum IdpChangeRequestStatus {
 
 enum MentoringCheckinStatus {
   COMPLETED
-  UNABLE_TO_MEET
+  RESCHEDULE
+  NOT_ATTENDANCE
+  CANCELLED
+  NOT_YET
+  NA
 
   @@map("mentoring_checkin_status")
 }
@@ -68,7 +72,7 @@ model MentoringCheckin {
   mentorPersonId        String                 @map("mentor_person_id") @db.VarChar(191)
   month                 DateTime               @db.Date
   status                MentoringCheckinStatus
-  comment               String                 @db.Text
+  comment               String?                @db.VarChar(255)
   sessionDate           DateTime?              @map("session_date") @db.Date
   createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)

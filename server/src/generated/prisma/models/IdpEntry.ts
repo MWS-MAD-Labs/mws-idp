@@ -478,10 +478,6 @@ export type IdpEntryScalarRelationFilter = {
   isNot?: Prisma.IdpEntryWhereInput
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type EnumIdpCategoryFieldUpdateOperationsInput = {
   set?: $Enums.IdpCategory
 }

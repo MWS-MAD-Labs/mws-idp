@@ -84,8 +84,7 @@ const requireMentorCheckinAccess = createMiddleware<AppEnv>(async (context, next
 });
 
 adminRoutes.get("/mentoring-checkins", requireMentorCheckinAccess, async (context) => {
-  const month = context.req.query("month") ?? new Date().toISOString().slice(0, 7);
-  return context.json({ data: await listMentoringCheckins(context.get("auth"), month) });
+  return context.json({ data: await listMentoringCheckins(context.get("auth")) });
 });
 
 adminRoutes.put("/mentoring-checkins", requireMentorCheckinAccess, zValidator("json", checkinInputSchema), async (context) => {

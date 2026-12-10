@@ -80,6 +80,13 @@ export async function apiRequest<T>(
   } = init;
   const headers = new Headers(requestInit.headers);
   headers.set("Accept", "application/json");
+  if (
+    requestInit.body &&
+    typeof requestInit.body === "string" &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
+  }
   const method = (requestInit.method ?? "GET").toUpperCase();
   const canRetry =
     method === "GET" ||

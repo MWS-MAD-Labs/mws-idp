@@ -184,7 +184,7 @@ export type MentoringCheckinGroupByOutputType = {
   mentorPersonId: string
   month: Date
   status: $Enums.MentoringCheckinStatus
-  comment: string
+  comment: string | null
   sessionDate: Date | null
   createdAt: Date
   updatedAt: Date
@@ -218,7 +218,7 @@ export type MentoringCheckinWhereInput = {
   mentorPersonId?: Prisma.StringFilter<"MentoringCheckin"> | string
   month?: Prisma.DateTimeFilter<"MentoringCheckin"> | Date | string
   status?: Prisma.EnumMentoringCheckinStatusFilter<"MentoringCheckin"> | $Enums.MentoringCheckinStatus
-  comment?: Prisma.StringFilter<"MentoringCheckin"> | string
+  comment?: Prisma.StringNullableFilter<"MentoringCheckin"> | string | null
   sessionDate?: Prisma.DateTimeNullableFilter<"MentoringCheckin"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"MentoringCheckin"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"MentoringCheckin"> | Date | string
@@ -231,7 +231,7 @@ export type MentoringCheckinOrderByWithRelationInput = {
   mentorPersonId?: Prisma.SortOrder
   month?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  comment?: Prisma.SortOrder
+  comment?: Prisma.SortOrderInput | Prisma.SortOrder
   sessionDate?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -248,7 +248,7 @@ export type MentoringCheckinWhereUniqueInput = Prisma.AtLeast<{
   mentorPersonId?: Prisma.StringFilter<"MentoringCheckin"> | string
   month?: Prisma.DateTimeFilter<"MentoringCheckin"> | Date | string
   status?: Prisma.EnumMentoringCheckinStatusFilter<"MentoringCheckin"> | $Enums.MentoringCheckinStatus
-  comment?: Prisma.StringFilter<"MentoringCheckin"> | string
+  comment?: Prisma.StringNullableFilter<"MentoringCheckin"> | string | null
   sessionDate?: Prisma.DateTimeNullableFilter<"MentoringCheckin"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"MentoringCheckin"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"MentoringCheckin"> | Date | string
@@ -261,7 +261,7 @@ export type MentoringCheckinOrderByWithAggregationInput = {
   mentorPersonId?: Prisma.SortOrder
   month?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  comment?: Prisma.SortOrder
+  comment?: Prisma.SortOrderInput | Prisma.SortOrder
   sessionDate?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -280,7 +280,7 @@ export type MentoringCheckinScalarWhereWithAggregatesInput = {
   mentorPersonId?: Prisma.StringWithAggregatesFilter<"MentoringCheckin"> | string
   month?: Prisma.DateTimeWithAggregatesFilter<"MentoringCheckin"> | Date | string
   status?: Prisma.EnumMentoringCheckinStatusWithAggregatesFilter<"MentoringCheckin"> | $Enums.MentoringCheckinStatus
-  comment?: Prisma.StringWithAggregatesFilter<"MentoringCheckin"> | string
+  comment?: Prisma.StringNullableWithAggregatesFilter<"MentoringCheckin"> | string | null
   sessionDate?: Prisma.DateTimeNullableWithAggregatesFilter<"MentoringCheckin"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"MentoringCheckin"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"MentoringCheckin"> | Date | string
@@ -293,7 +293,7 @@ export type MentoringCheckinCreateInput = {
   mentorPersonId: string
   month: Date | string
   status: $Enums.MentoringCheckinStatus
-  comment: string
+  comment?: string | null
   sessionDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -306,7 +306,7 @@ export type MentoringCheckinUncheckedCreateInput = {
   mentorPersonId: string
   month: Date | string
   status: $Enums.MentoringCheckinStatus
-  comment: string
+  comment?: string | null
   sessionDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -319,7 +319,7 @@ export type MentoringCheckinUpdateInput = {
   mentorPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   month?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumMentoringCheckinStatusFieldUpdateOperationsInput | $Enums.MentoringCheckinStatus
-  comment?: Prisma.StringFieldUpdateOperationsInput | string
+  comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -332,7 +332,7 @@ export type MentoringCheckinUncheckedUpdateInput = {
   mentorPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   month?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumMentoringCheckinStatusFieldUpdateOperationsInput | $Enums.MentoringCheckinStatus
-  comment?: Prisma.StringFieldUpdateOperationsInput | string
+  comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -345,7 +345,7 @@ export type MentoringCheckinCreateManyInput = {
   mentorPersonId: string
   month: Date | string
   status: $Enums.MentoringCheckinStatus
-  comment: string
+  comment?: string | null
   sessionDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -358,7 +358,7 @@ export type MentoringCheckinUpdateManyMutationInput = {
   mentorPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   month?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumMentoringCheckinStatusFieldUpdateOperationsInput | $Enums.MentoringCheckinStatus
-  comment?: Prisma.StringFieldUpdateOperationsInput | string
+  comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -371,7 +371,7 @@ export type MentoringCheckinUncheckedUpdateManyInput = {
   mentorPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   month?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumMentoringCheckinStatusFieldUpdateOperationsInput | $Enums.MentoringCheckinStatus
-  comment?: Prisma.StringFieldUpdateOperationsInput | string
+  comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -432,6 +432,10 @@ export type DateTimeFieldUpdateOperationsInput = {
 
 export type EnumMentoringCheckinStatusFieldUpdateOperationsInput = {
   set?: $Enums.MentoringCheckinStatus
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -504,7 +508,7 @@ export type $MentoringCheckinPayload<ExtArgs extends runtime.Types.Extensions.In
     mentorPersonId: string
     month: Date
     status: $Enums.MentoringCheckinStatus
-    comment: string
+    comment: string | null
     sessionDate: Date | null
     createdAt: Date
     updatedAt: Date

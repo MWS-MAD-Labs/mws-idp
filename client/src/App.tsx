@@ -1,6 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/layout/Layout";
-import { AuthGate, RequireMentor, RequireMentorOrSuperAdmin, RequirePermission, RequireStaffOrMentor } from "./components/auth/AuthGate";
+import {
+  AuthGate,
+  RequireMentor,
+  RequireMentorOrSuperAdmin,
+  RequirePermission,
+  RequireStaffOrMentor,
+} from "./components/auth/AuthGate";
 import { AuthProvider } from "./contexts/AuthContext";
 import Dashboard from "./pages/Dashboard";
 import IdpTable from "./pages/IdpTable";
@@ -122,7 +128,14 @@ export default function App() {
                   </RequireMentor>
                 }
               />
-              <Route path="/mentoring-checkins" element={<RequireMentorOrSuperAdmin><MonthlyMentoring /></RequireMentorOrSuperAdmin>} />
+              <Route
+                path="/mentoring-checkins"
+                element={
+                  <RequireMentorOrSuperAdmin>
+                    <MonthlyMentoring />
+                  </RequireMentorOrSuperAdmin>
+                }
+              />
               <Route
                 path="/mentor-analytics"
                 element={

@@ -62,7 +62,11 @@ export type IdpChangeRequestStatus = (typeof IdpChangeRequestStatus)[keyof typeo
 
 export const MentoringCheckinStatus = {
   COMPLETED: 'COMPLETED',
-  UNABLE_TO_MEET: 'UNABLE_TO_MEET'
+  RESCHEDULE: 'RESCHEDULE',
+  NOT_ATTENDANCE: 'NOT_ATTENDANCE',
+  CANCELLED: 'CANCELLED',
+  NOT_YET: 'NOT_YET',
+  NA: 'NA'
 } as const
 
 export type MentoringCheckinStatus = (typeof MentoringCheckinStatus)[keyof typeof MentoringCheckinStatus]
