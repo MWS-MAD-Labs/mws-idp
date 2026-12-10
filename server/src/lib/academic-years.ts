@@ -1,5 +1,5 @@
 import {
-  centralApiBase,
+  centralInternalApiBase,
   centralApiToken,
   centralRequestTimeoutMs,
 } from "./central-config";
@@ -136,7 +136,7 @@ export async function listCentralAcademicYears(): Promise<CentralAcademicYear[]>
   let response: Response;
   try {
     response = await fetch(
-      new URL(`${centralApiBase()}/api/internal/academic-years`),
+      new URL(`${centralInternalApiBase()}/academic-years`),
       {
         headers: {
           Accept: "application/json",

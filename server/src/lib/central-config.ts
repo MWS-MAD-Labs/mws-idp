@@ -10,6 +10,15 @@ export function centralApiBase(): string {
     .replace(/\/api\/internal$/, "");
 }
 
+/** Base URL for Central's internal API. The configured URL may already include
+ * /api/internal, so preserve it instead of appending the prefix twice. */
+export function centralInternalApiBase(): string {
+  const configured = requiredEnv("CENTRAL_API_BASE_URL").replace(/\/+$/, "");
+  return configured.endsWith("/api/internal")
+    ? configured
+    : `${configured}/api/internal`;
+}
+
 export function centralApiToken(): string {
   return requiredEnv("CENTRAL_API_TOKEN");
 }
