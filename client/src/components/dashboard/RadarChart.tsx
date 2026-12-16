@@ -45,6 +45,11 @@ export function RadarChart({ data }: { data: DashboardData }) {
   const description = categoryOptions
     .map(({ id }) => `${categoryLabel(id)} ${data.summary[id].rate}%`)
     .join(", ");
+  const tickerItems = categoryOptions.map(({ id }) => ({
+    id,
+    label: categoryLabel(id),
+    rate: data.summary[id].rate,
+  }));
 
   return (
     <figure className="min-w-0 p-5 sm:p-6 lg:p-8">
@@ -128,6 +133,33 @@ export function RadarChart({ data }: { data: DashboardData }) {
           );
         })}
       </svg>
+      <div
+        className="radar-label-ticker mt-2 border-y border-stone-100 py-2"
+        aria-label={`Category achievements: ${description}`}
+        tabIndex={0}
+      >
+        <div className="radar-label-ticker-track">
+          {[0, 1].map((copy) => (
+            <div
+              key={copy}
+              className="radar-label-ticker-group"
+              aria-hidden={copy === 1}
+            >
+              {tickerItems.map(({ id, label, rate }) => (
+                <span key={`${copy}-${id}`} className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium text-stone-700">
+                  <span
+                    aria-hidden="true"
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: categoryColors[id] }}
+                  />
+                  {label}
+                  <span className="font-semibold tabular-nums text-stone-950">{rate}%</span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
     </figure>
   );
 }
