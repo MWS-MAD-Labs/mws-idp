@@ -6,3 +6,5 @@ networks:
     ipam:
       config:
         - subnet: 10.200.1.0/24
+  mws-unified:
+    name: ${GATEWAY_NETWORK:-mws-unified-prod}
