@@ -13,7 +13,7 @@ const chartLabels: Record<(typeof categoryOptions)[number]["id"], string[]> = {
 };
 
 export function RadarChart({ data }: { data: DashboardData }) {
-  const size = 400;
+  const size = 460;
   const center = size / 2;
   const radius = 128;
   const labelRadius = 154;
@@ -63,7 +63,7 @@ export function RadarChart({ data }: { data: DashboardData }) {
         viewBox={`0 0 ${size} ${size}`}
         role="img"
         aria-label={`Learning target radar chart. ${description}`}
-        className="mx-auto mt-3 w-full max-w-[400px]"
+        className="mx-auto mt-3 w-full max-w-[460px]"
       >
         {[0.25, 0.5, 0.75, 1].map((level) => (
           <polygon
