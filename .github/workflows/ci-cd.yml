@@ -124,3 +124,37 @@ jobs:
           echo "Komodo response [HTTP $HTTP_STATUS]:"
           cat /tmp/komodo_response.txt
           [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ] || exit 1
+
+  deploy-production:
+    name: Trigger Komodo Deploy (Production)
+    needs: [build-images]
+    if: success() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+
+    steps:
+      - name: Trigger Komodo webhook
+        env:
+          KOMODO_WEBHOOK_URL: ${{ secrets.KOMODO_WEBHOOK_URL_PRODUCTION }}
+          KOMODO_WEBHOOK_SECRET: ${{ secrets.KOMODO_WEBHOOK_SECRET_PRODUCTION }}
+        run: |
+          if [ -z "$KOMODO_WEBHOOK_URL" ] || [ -z "$KOMODO_WEBHOOK_SECRET" ]; then
+            echo "::error::Set KOMODO_WEBHOOK_URL_PRODUCTION and KOMODO_WEBHOOK_SECRET_PRODUCTION in the GitHub Environment (production)."
+            exit 1
+          fi
+
+          payload='{"ref":"refs/heads/main"}'
+          signature="sha256=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$KOMODO_WEBHOOK_SECRET" | sed 's/^.* //')"
+
+          HTTP_STATUS=$(curl -s -o /tmp/komodo_response.txt -w "%{http_code}" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -H "X-Hub-Signature-256: $signature" \
+            -d "$payload" \
+            "$KOMODO_WEBHOOK_URL")
+
+          echo "Komodo response [HTTP $HTTP_STATUS]:"
+          cat /tmp/komodo_response.txt
+          [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ] || exit 1
