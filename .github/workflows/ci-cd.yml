@@ -136,11 +136,11 @@ jobs:
     steps:
       - name: Trigger Komodo webhook
         env:
-          KOMODO_WEBHOOK_URL: ${{ secrets.KOMODO_WEBHOOK_URL_PRODUCTION }}
-          KOMODO_WEBHOOK_SECRET: ${{ secrets.KOMODO_WEBHOOK_SECRET_PRODUCTION }}
+          KOMODO_WEBHOOK_URL: ${{ secrets.KOMODO_WEBHOOK_URL }}
+          KOMODO_WEBHOOK_SECRET: ${{ secrets.KOMODO_WEBHOOK_SECRET }}
         run: |
           if [ -z "$KOMODO_WEBHOOK_URL" ] || [ -z "$KOMODO_WEBHOOK_SECRET" ]; then
-            echo "::error::Set KOMODO_WEBHOOK_URL_PRODUCTION and KOMODO_WEBHOOK_SECRET_PRODUCTION in the GitHub Environment (production)."
+            echo "::error::Set KOMODO_WEBHOOK_URL and KOMODO_WEBHOOK_SECRET in the GitHub Environment (production)."
             exit 1
           fi
 
