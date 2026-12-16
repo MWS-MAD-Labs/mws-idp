@@ -4,19 +4,19 @@ import {
 } from "../../lib/dashboard";
 import { categoryLabel, categoryOptions } from "../../lib/idp";
 
-const shortLabels: Record<(typeof categoryOptions)[number]["id"], string> = {
-  career: "Career",
-  "physical-health": "Physical",
-  spirituality: "Spiritual",
-  "mental-health": "Mental",
-  community: "Community",
+const chartLabels: Record<(typeof categoryOptions)[number]["id"], string[]> = {
+  career: ["Career"],
+  "physical-health": ["Physical", "Health"],
+  spirituality: ["Spirituality"],
+  "mental-health": ["Mental", "Health"],
+  community: ["Community", "Involvement"],
 };
 
 export function RadarChart({ data }: { data: DashboardData }) {
   const size = 400;
   const center = size / 2;
   const radius = 128;
-  const labelRadius = 166;
+  const labelRadius = 154;
   const angleStep = (Math.PI * 2) / categoryOptions.length;
   const startAngle = -Math.PI / 2;
   const rates = categoryOptions.map(({ id }) => data.summary[id].rate);
@@ -126,9 +126,17 @@ export function RadarChart({ data }: { data: DashboardData }) {
               y={value.y}
               textAnchor={anchor}
               dominantBaseline="middle"
-              className="fill-stone-600 text-[12px] font-medium"
+              className="fill-stone-600 text-[11px] font-medium"
             >
-              {shortLabels[id]}
+              {chartLabels[id].map((line, lineIndex, lines) => (
+                <tspan
+                  key={line}
+                  x={value.x}
+                  dy={lineIndex === 0 ? `${-(lines.length - 1) * 0.55}em` : "1.1em"}
+                >
+                  {line}
+                </tspan>
+              ))}
             </text>
           );
         })}
@@ -146,14 +154,19 @@ export function RadarChart({ data }: { data: DashboardData }) {
               aria-hidden={copy === 1}
             >
               {tickerItems.map(({ id, label, rate }) => (
-                <span key={`${copy}-${id}`} className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium text-stone-700">
+                <span
+                  key={`${copy}-${id}`}
+                  className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium text-stone-700"
+                >
                   <span
                     aria-hidden="true"
                     className="size-2 shrink-0 rounded-full"
                     style={{ backgroundColor: categoryColors[id] }}
                   />
                   {label}
-                  <span className="font-semibold tabular-nums text-stone-950">{rate}%</span>
+                  <span className="font-semibold tabular-nums text-stone-950">
+                    {rate}%
+                  </span>
                 </span>
               ))}
             </div>
